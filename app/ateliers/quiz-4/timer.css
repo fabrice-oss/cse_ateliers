@@ -1,0 +1,16 @@
+.quiz-countdown { margin: 24px 0; padding: 18px 22px; border: 1px solid #b7cdc4; border-radius: 14px; background: #f0f5ed; }
+.quiz-countdown > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.quiz-countdown strong { font-size: 2.2rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.quiz-countdown small { font-size: 1rem; }
+.quiz-countdown progress { width: 100%; height: 9px; margin-top: 10px; accent-color: #285a46; }
+.quiz-countdown p { margin: 8px 0 0; font-size: .85rem; }
+.quiz-countdown-urgent { border-color: #bc704a; background: #fff2e9; }
+.quiz-countdown-urgent progress { accent-color: #a13e1c; }
+
+@media (max-width: 600px) {
+  .quiz-timed-session .quiz-question-card { padding: 16px; }
+  .quiz-timed-session .quiz-question-card h1 { font-size: 24px; line-height: 1.2; }
+  .quiz-timed-session .quiz-countdown { margin: 14px 0; padding: 12px 14px; }
+  .quiz-timed-session .quiz-countdown strong { font-size: 1.8rem; }
+  .quiz-timed-session .quiz-choice { padding: 10px; margin-bottom: 8px; font-size: 16px; }
+}

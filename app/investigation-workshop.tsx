@@ -2,7 +2,9 @@
 
 /* eslint-disable react-hooks/set-state-in-effect, @next/next/no-html-link-for-pages */
 
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import InvestigationVideo from './investigation-video';
+
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   addEdge,
   applyEdgeChanges,
@@ -582,7 +584,7 @@ export default function InvestigationWorkshop() {
     <main className="investigation-page">
       <header className="site-header investigation-site-header">
         <a className="brand" href="/"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></a>
-        <a className="header-link" href="/">← Tous les ateliers</a>
+        <a className="header-link" href="/ateliers/accident-travail">← Accident de travail</a>
       </header>
 
       <section className="investigation-hero">
@@ -788,7 +790,7 @@ export default function InvestigationWorkshop() {
         </div>}
 
         {step === 8 && <div className="investigation-stage">
-          <div className="tree-instructions"><div><strong>Construisez l’arbre directement à la souris</strong><p>Déplacez chaque fait sur la gauche. Tirez depuis le point droit d’une cause vers le point gauche du fait qu’elle explique. Sélectionnez une liaison pour la supprimer ou déplacez son extrémité pour la reconnecter.</p></div><span>{usableFacts.length} fait(s) · {graphEdges.length} liaison(s)</span></div>
+          <div className="tree-instructions"><div><strong>Construisez l’arbre en plein écran</strong><p>Déplacez chaque fait sur la gauche. Tirez depuis le point droit d’une cause vers le point gauche du fait qu’elle explique. Sélectionnez une liaison pour la supprimer ou déplacez son extrémité pour la reconnecter.</p></div><span>{usableFacts.length} fait(s) · {graphEdges.length} liaison(s)</span></div>
           <div className="investigation-proposal">
             <div><strong>Besoin d’un point de départ ?</strong><p>Une première structure peut être proposée à partir de la nature des faits : une branche par famille — humaine, organisationnelle, technique — remontant au fait ultime. C’est une hypothèse à discuter, pas une conclusion.</p></div>
             <button type="button" disabled={!usableFacts.length} onClick={proposeStructure}>Proposer une première structure</button>
@@ -798,6 +800,7 @@ export default function InvestigationWorkshop() {
           <StageActions step={step} setStep={setStep} />
         </div>}
       </section>
+      <InvestigationVideo />
     </main>
   );
 }
@@ -851,6 +854,31 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
   ultimateLabel: string;
 }) {
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDialogReady, setIsDialogReady] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const closeFullscreen = () => {
+    setIsDialogReady(false);
+    setIsFullscreen(false);
+    requestAnimationFrame(() => openerRef.current?.focus({ preventScroll: true }));
+  };
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const dialog = dialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog?.show();
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') closeFullscreen(); };
+    window.addEventListener('keydown', escape);
+    setIsDialogReady(true);
+    return () => {
+      window.removeEventListener('keydown', escape);
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isFullscreen]);
 
   const onNodesChange = useCallback((changes: NodeChange<CauseFlowNode>[]) => {
     setNodes((current) => applyNodeChanges(changes, current));
@@ -905,20 +933,24 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
     }));
   };
 
-  return <section className="cause-flow-shell" aria-label="Éditeur interactif de l’arbre des causes">
+  const editor = <section className="cause-flow-shell" aria-label="Éditeur interactif de l’arbre des causes">
     <div className="cause-flow-heading">
-      <div><p className="eyebrow">Résultat de l’atelier</p><h3>Arbre des causes</h3></div>
+      <div><p className="eyebrow">Résultat de l’atelier</p><h3 id={isFullscreen ? "cause-fullscreen-title" : undefined}>Arbre des causes</h3></div>
       <div className="cause-flow-actions">
+        {isFullscreen ? <>
         <button type="button" onClick={arrangeGraph}>Ranger l’arbre</button>
         <button type="button" className="danger" disabled={!selectedEdgeId} onClick={removeSelectedEdge}>Supprimer la liaison</button>
+        <button type="button" className="cause-fullscreen-toggle" autoFocus onClick={closeFullscreen}>Quitter le plein écran · Échap</button>
+        </> : <button type="button" ref={openerRef} className="cause-fullscreen-toggle" aria-haspopup="dialog" onClick={() => setIsFullscreen(true)}>Ouvrir l’arbre en plein écran ↗</button>}
       </div>
     </div>
-    <div className="cause-flow-legend">
+    {isFullscreen ? <div className="cause-flow-legend">
       <span><i className="handle-demo source" />Départ de la liaison</span>
       <span><i className="handle-demo target" />Arrivée de la liaison</span>
       <span>Cliquez une ligne puis déplacez son extrémité pour la reconnecter.</span>
     </div>
-    <div className="cause-flow-canvas" data-testid="cause-flow-canvas">
+    : <p className="cause-flow-preview-note">Aperçu de l’arbre. Ouvrez le plein écran pour déplacer les faits, zoomer et relier les causes sans faire défiler la page.</p>}
+    <div className={`cause-flow-canvas${isFullscreen ? '' : ' cause-flow-preview'}`} data-testid="cause-flow-canvas" inert={!isFullscreen}>
       {!facts.length && <div className="cause-flow-empty">Ajoutez des faits à l’étape précédente. Le fait ultime restera placé à droite.</div>}
       <ReactFlow
         nodes={nodes}
@@ -931,8 +963,18 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
         isValidConnection={isValidConnection}
         onEdgeClick={(_, edge) => setSelectedEdgeId(edge.id)}
         onPaneClick={() => setSelectedEdgeId(null)}
-        edgesReconnectable
-        deleteKeyCode={['Backspace', 'Delete']}
+        edgesReconnectable={isFullscreen}
+        nodesDraggable={isFullscreen}
+        nodesConnectable={isFullscreen}
+        elementsSelectable={isFullscreen}
+        nodesFocusable={isFullscreen}
+        edgesFocusable={isFullscreen}
+        panOnDrag={isFullscreen}
+        zoomOnScroll={isFullscreen}
+        zoomOnPinch={isFullscreen}
+        zoomOnDoubleClick={isFullscreen}
+        preventScrolling={isFullscreen}
+        deleteKeyCode={isFullscreen ? ['Backspace', 'Delete'] : null}
         connectionRadius={28}
         fitView
         fitViewOptions={{ padding: 0.22, maxZoom: 1 }}
@@ -942,9 +984,17 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
         connectionLineStyle={{ stroke: '#176f52', strokeWidth: 2 }}
       >
         <Background color="#cbd6d0" gap={24} size={1} />
-        <Controls position="bottom-left" showInteractive={false} />
+        {isFullscreen && <Controls position="bottom-left" showInteractive={false} />}
       </ReactFlow>
     </div>
     <div className="cause-flow-status"><strong>Fait ultime à droite :</strong> {ultimateLabel.trim() || 'à renseigner à l’étape 7'}<span>Les positions et les liaisons sont enregistrées automatiquement.</span></div>
   </section>;
+
+  return <>
+    {isFullscreen ? <div className="cause-flow-placeholder" /> : editor}
+    <dialog ref={dialogRef} className="cause-flow-dialog" aria-labelledby="cause-fullscreen-title"
+      onCancel={(event) => { event.preventDefault(); closeFullscreen(); }}>
+      {isFullscreen && isDialogReady && editor}
+    </dialog>
+  </>;
 }

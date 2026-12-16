@@ -5,7 +5,15 @@ export const lifetime = 24 * 60 * 60 * 1000;
 export const newToken = () => randomBytes(32).toString('hex');
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export function secretMatches(a: string, b: string) { return timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b))); }
-export function createEngine(questions: Question[], quizId: 'quiz-1' | 'quiz-2') {
+export function createEngine(questions: Question[], quizId: 'quiz-1' | 'quiz-2' | 'quiz-3' | 'quiz-4' | 'quiz-5', durationMs?: number) {
+function expire(session: Session, now = Date.now()) {
+  if (durationMs && session.phase === 'open' && session.questionEndsAt !== undefined && now >= session.questionEndsAt) {
+    session.phase = 'revealed';
+    if (!session.revealed.includes(session.current)) session.revealed.push(session.current);
+    return true;
+  }
+  return false;
+}
 function newSession(hostToken: string): Session {
   return { version: 1, quizId, code: String(randomInt(100000, 1000000)), hostHash: hash(hostToken), createdAt: Date.now(), expiresAt: Date.now() + lifetime, phase: 'lobby', current: -1, revealed: [], participants: {} };
 }
@@ -25,6 +33,7 @@ function join(session: Session, token: string) {
 }
 function submit(session: Session, token: string, questionId: number, choice: number) {
   const participant = requireParticipant(session, token);
+  expire(session);
   const question = questions[session.current];
   if (session.phase !== 'open' || !question || question.id !== questionId) throw new QuizError(409, 'Les réponses à cette question sont fermées. La session a été actualisée.');
   if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length) throw new QuizError(400, 'Choisissez une réponse proposée.');
@@ -32,6 +41,8 @@ function submit(session: Session, token: string, questionId: number, choice: num
 }
 function control(session: Session, token: string, action: string, expectedCurrent: number, expectedPhase: string) {
   requireHost(session, token);
+  expire(session);
+  if (durationMs && session.phase === 'open' && ['close', 'reveal', 'finish'].includes(action)) throw new QuizError(409, `Les réponses se ferment automatiquement après ${durationMs / 1000} secondes.`);
   // Stale/double commands must never skip questions or reveal the next correction.
   if (expectedCurrent !== session.current || expectedPhase !== session.phase) throw new QuizError(409, 'La session a évolué. Vérifiez la question affichée avant de continuer.');
   if (action === 'start' && session.phase === 'lobby') { session.current = 0; session.phase = 'open'; }
@@ -42,12 +53,14 @@ function control(session: Session, token: string, action: string, expectedCurren
     else { session.current++; session.phase = 'open'; }
   } else if (action === 'finish' && session.phase !== 'finished') session.phase = 'finished';
   else throw new QuizError(409, 'Cette action n’est pas disponible à cette étape.');
+  if (durationMs && session.phase === 'open') session.questionEndsAt = Date.now() + durationMs;
 }
 const publicQuestion = (i: number): PublicQuestion => { const { id, theme, text, choices } = questions[i]; return { id, theme, text, choices }; };
 const correction = (i: number): Correction => { const { correct, explanation, slides, sources } = questions[i]; return { correct, explanation, slides, sources }; };
 function snapshot(row: RecordRow, role: 'host' | 'participant', token: string): Snapshot {
-  const s = row.data;
+  const s = { ...row.data, revealed: [...row.data.revealed] };
   const person = role === 'host' ? (requireHost(s, token), null) : requireParticipant(s, token);
+  expire(s);
   const countsFor = (i: number) => {
     const counts = questions[i].choices.map(() => 0);
     Object.values(s.participants).forEach(p => { const choice = p.answers[String(questions[i].id)]; if (choice !== undefined) counts[choice]++; });
@@ -58,6 +71,7 @@ function snapshot(row: RecordRow, role: 'host' | 'participant', token: string): 
   const disclosed = s.revealed.includes(s.current);
   const results = s.phase === 'finished' ? s.revealed.map(i => ({ question: publicQuestion(i), correction: correction(i), counts: countsFor(i), answered: countsFor(i).reduce((a,b) => a+b,0), selected: person?.answers[String(questions[i].id)] ?? null })) : [];
   return {
+    ...(durationMs ? { questionEndsAt: s.questionEndsAt, serverNow: Date.now() } : {}),
     code: s.code, revision: row.revision, role, phase: s.phase, current: s.current, total: questions.length,
     participants: Object.keys(s.participants).length, answered: counts.reduce((a,b) => a+b,0), expiresAt: s.expiresAt,
     question: visible ? publicQuestion(s.current) : null, selected: visible ? person?.answers[String(questions[s.current].id)] ?? null : null,
@@ -66,5 +80,5 @@ function snapshot(row: RecordRow, role: 'host' | 'participant', token: string): 
   };
 }
 
-return { newSession, requireHost, requireParticipant, join, submit, control, snapshot };
+return { expire, newSession, requireHost, requireParticipant, join, submit, control, snapshot };
 }

@@ -16,14 +16,14 @@ export default function PreventionActorsWorkshop() {
         </div>
         <div className="embedded-intro-copy">
           <p>Découvrez qui fait quoi en matière de santé, de sécurité et de prévention au travail.</p>
-          <a href="/ateliers/acteurs-prevention/genially.html" target="_blank" rel="noreferrer">Ouvrir en plein écran ↗</a>
+          <a href="https://view.genially.com/6703da6f538214193d5d40ca" target="_blank" rel="noreferrer">Ouvrir en plein écran ↗</a>
         </div>
       </section>
 
       <section className="genially-section" aria-label="Atelier interactif Les acteurs de la prévention">
         <iframe
           className="genially-frame"
-          src="/ateliers/acteurs-prevention/genially.html"
+          src="https://view.genially.com/6703da6f538214193d5d40ca"
           title="Les acteurs de la prévention — jeu Qui est-ce ?"
           allow="autoplay; fullscreen"
           allowFullScreen

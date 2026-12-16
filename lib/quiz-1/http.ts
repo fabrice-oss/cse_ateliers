@@ -17,7 +17,7 @@ export function originOf(request: Request) {
   const origin = host ? new URL(`${parsed.protocol}//${host}`).origin : parsed.origin;
   return process.env.QUIZ_PUBLIC_URL ? new URL(process.env.QUIZ_PUBLIC_URL).origin : origin;
 }
-export async function bodyOf(request: Request): Promise<Record<string, unknown>> {
+export async function bodyOf(request: Request, maximumBytes = 2048): Promise<Record<string, unknown>> {
   const origin = request.headers.get('origin');
   const parsed = new URL(request.url);
   const host = request.headers.get('host');
@@ -29,7 +29,7 @@ export async function bodyOf(request: Request): Promise<Record<string, unknown>>
   if (!reader) throw new QuizError(400, 'Requête vide.');
   const chunks: Uint8Array[] = []; let size = 0;
   try {
-    while (true) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 2048) { await reader.cancel(); throw new QuizError(413, 'Requête trop volumineuse.'); } chunks.push(value); }
+    while (true) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > maximumBytes) { await reader.cancel(); throw new QuizError(413, 'Requête trop volumineuse.'); } chunks.push(value); }
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();
     return body;

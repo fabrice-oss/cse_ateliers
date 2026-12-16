@@ -3,10 +3,11 @@ import { dirname, resolve } from 'node:path';
 import type { RecordRow, Session } from './types';
 import { QuizError } from './types';
 
-type Store = {
-  get(code: string): Promise<RecordRow | null>;
-  insert(data: Session): Promise<boolean>;
-  replace(code: string, revision: number, data: Session): Promise<boolean>;
+export type Document = { code: string; expiresAt: number };
+type Store<T extends Document = Session> = {
+  get(code: string): Promise<{ revision: number; data: T } | null>;
+  insert(data: T): Promise<boolean>;
+  replace(code: string, revision: number, data: T): Promise<boolean>;
   remove(code: string, revision: number): Promise<boolean>;
   prune(): Promise<void>;
   hit(key: string, expiresAt: number): Promise<number>;
@@ -50,7 +51,7 @@ export async function store(): Promise<Store> {
   if (Date.now() - (cache.quizPrunedAt || 0) > 60_000) { await db.prune(); cache.quizPrunedAt = Date.now(); }
   return db;
 }
-export async function readSession(code: string, quizId: 'quiz-1' | 'quiz-2' = 'quiz-1') {
+export async function readSession(code: string, quizId: 'quiz-1' | 'quiz-2' | 'quiz-3' | 'quiz-4' | 'quiz-5' = 'quiz-1') {
   if (!/^\d{6}$/.test(code)) throw new QuizError(400, 'Le code de session contient six chiffres.');
   const row = await (await store()).get(code);
   if (!row || row.data.expiresAt <= Date.now()) throw new QuizError(404, 'Cette session est introuvable ou a expiré. Vérifiez le code auprès du formateur.');
@@ -60,7 +61,7 @@ export async function readSession(code: string, quizId: 'quiz-1' | 'quiz-2' = 'q
 }
 // Compare-and-swap protects answers against concurrent submissions and host transitions,
 // including when requests run on different serverless instances.
-export async function mutateSession(code: string, change: (session: Session) => void, quizId: 'quiz-1' | 'quiz-2' = 'quiz-1'): Promise<RecordRow> {
+export async function mutateSession(code: string, change: (session: Session) => void, quizId: 'quiz-1' | 'quiz-2' | 'quiz-3' | 'quiz-4' | 'quiz-5' = 'quiz-1'): Promise<RecordRow> {
   const db = await store();
   for (let attempt = 0; attempt < 40; attempt++) {
     const row = await readSession(code, quizId);
@@ -69,4 +70,10 @@ export async function mutateSession(code: string, change: (session: Session) => 
     await new Promise(resolve => setTimeout(resolve, Math.min(100, 5 * attempt) + Math.random() * 20));
   }
   throw new QuizError(409, 'Plusieurs réponses arrivent en même temps. Réessayez dans un instant.');
+}
+
+// JSON documents share the existing private storage and CAS mechanism.
+// Consumers must use a distinct namespace and validate the document kind on read.
+export async function documentStore<T extends Document>(): Promise<Store<T>> {
+  return await store() as unknown as Store<T>;
 }

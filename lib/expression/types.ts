@@ -1,0 +1,9 @@
+export type PathId = 'bimer-services' | 'meda-manufacturing';
+export type Field = { id: string; label: string };
+export type Exercise = { id: string; title: string; level: string; situation: string; mission: string; questions: string[]; challenge: string; fields: Field[] };
+export type Course = { id: PathId; name: string; size: string; documents: {label: string; url: string}[]; exercises: Exercise[] };
+export type Answers = Record<string, string>;
+export type Participant = { id: string; token: string; path: PathId; name: string; answers: Answers; revision: number; generation: number; submittedAt: number | null; updatedAt: number | null };
+export type ParticipantView = Omit<Participant, 'token'> & { course: Course; expiresAt: number };
+export type Correction = { title: string; points: {title: string; text: string; sources: {label: string; url: string}[]}[] };
+export type TrainerView = { participants: (Participant & {url: string; qr: string})[]; courses: Course[]; corrections: Correction[]; expiresAt: number };
