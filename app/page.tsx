@@ -154,6 +154,15 @@ const workshops = [
     href: '/ateliers/udaf-77',
     accent: 'blue',
   },
+  {
+    number: '18',
+    type: 'Étude de cas · Atelier n°4',
+    title: 'Inspection à l’atelier après-vente',
+    description: 'Préparez la visite de la concession de Lescar, examinez huit situations et consignez vos observations dans la grille du CSE.',
+    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
+    href: '/ateliers/inspection-apres-vente',
+    accent: 'inspection',
+  },
 ];
 
 export default function Home() {
