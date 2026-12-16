@@ -100,6 +100,15 @@ const workshops = [
     href: '/ateliers/udaf-77',
     accent: 'blue',
   },
+  {
+    number: '16',
+    type: 'Étude de cas · Atelier n°5',
+    title: 'Un DUERP « sans changement » à l’heure du véhicule électrique',
+    description: 'Examinez le DUERP et le projet de PAPRIPACT 2027 pour préparer l’avis du CSE du 14 octobre.',
+    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
+    href: '/ateliers/duerp-2027',
+    accent: 'duerp',
+  },
 ];
 
 export default function Home() {
