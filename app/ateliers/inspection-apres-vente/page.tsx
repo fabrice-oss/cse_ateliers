@@ -2,48 +2,45 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { contexte, situations, questions } from './dossier';
+import { situations, observationRows, preparation, columns, report, fieldKeys } from './dossier';
 import s from '../duerp-2027/atelier.module.css';
 import v from './visite.module.css';
 
-const columns = ['Famille de risque', 'Faits constatés (sans interprétation)', 'Salariés exposés', 'Priorité (1 à 3)', 'Proposition du CSE'];
-const fieldCount = questions.length + situations.length * columns.length;
-
-const tabs = [
-  { id: 'questions', label: 'Questions', detail: questions.length + ' réponses' },
-  { id: 'carnet', label: 'Document 4A', detail: 'Carnet de visite' },
-  { id: 'grille', label: 'Document 4B', detail: 'Grille d’observation' },
-] as const;
-type Tab = typeof tabs[number]['id'];
+const tabs = ['Préparation', 'Carnet de visite', 'Grille d’observation terrain', 'Compte rendu'] as const;
+type Tab = typeof tabs[number];
 const key = 'cse.inspection4.';
-
-// L’ancienne deuxième question occupait la clé 1. Conserver les clés des autres saisies.
-function fieldKey(index: number) {
-  return key + (index === 0 ? 0 : index + 1);
-}
+const videoVersion = '6a2a22a2b9';
 
 export default function Atelier() {
   const [intro, setIntro] = useState(true);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>('questions');
+  const [tab, setTab] = useState<Tab>(tabs[0]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [offline, setOffline] = useState(false);
-  const panel = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
   const touch = useRef<[number, number] | null>(null);
 
   function move(delta: number) {
     setCurrent(i => Math.max(0, Math.min(situations.length - 1, i + delta)));
   }
 
-  function openTab(index: Tab, row?: number) {
-    setTab(index);
-    if (row !== undefined) setCurrent(row);
+  function openObservation() {
+    setTab('Grille d’observation terrain');
     window.scrollTo({top: 0, behavior: 'instant'});
-    if (index === 'grille' && row !== undefined) {
-      requestAnimationFrame(() => document.getElementById('ligne-' + row)?.scrollIntoView({block: 'center'}));
-    }
+  }
+
+  async function download() {
+    setBusy(true);
+    setError(false);
+    try {
+      const { presentation } = await import('./presentation');
+      presentation(answers).save('Inspection-apres-vente.pdf');
+    } catch { setError(true); }
+    finally { setBusy(false); }
   }
 
   function checkPlayback({ currentTarget: video }: { currentTarget: HTMLVideoElement }) {
@@ -51,15 +48,15 @@ export default function Atelier() {
     const finished = video.ended || (video.duration > 1 && video.currentTime >= video.duration - 1);
     if (finished) setReady(true);
     try {
-      if (finished) sessionStorage.setItem(key + 'watched', '1');
-      else if (sessionStorage.getItem(key + 'watched') === '1') setReady(true);
+      if (finished) sessionStorage.setItem(key + 'watched.' + videoVersion, '1');
+      else if (sessionStorage.getItem(key + 'watched.' + videoVersion) === '1') setReady(true);
     } catch { /* Le déblocage reste actif en mémoire si le stockage est indisponible. */ }
   }
 
   function start() {
     if (!answers.length) {
       try {
-        setAnswers(Array.from({length: fieldCount}, (_, i) => localStorage.getItem(fieldKey(i)) ?? ''));
+        setAnswers(fieldKeys.map(id => localStorage.getItem(key + id) ?? ''));
       } catch { setOffline(true); }
     }
     setIntro(false);
@@ -70,7 +67,7 @@ export default function Atelier() {
     const next = [...answers];
     next[index] = value;
     setAnswers(next);
-    try { localStorage.setItem(fieldKey(index), value); }
+    try { localStorage.setItem(key + fieldKeys[index], value); }
     catch { setOffline(true); }
   }
 
@@ -86,24 +83,21 @@ export default function Atelier() {
     {intro ? <section className={s.intro}>
       <video aria-label="Présentation de l’atelier 4" controls playsInline preload="auto"
         ref={video => { if (video) checkPlayback({ currentTarget: video }); }}
-        src="/ateliers/inspection-apres-vente.mp4" onLoadedMetadata={checkPlayback}
+        src={'/ateliers/inspection-apres-vente.mp4?v=' + videoVersion} onLoadedMetadata={checkPlayback}
         onTimeUpdate={checkPlayback} onSeeked={checkPlayback} onPause={checkPlayback}
         onEnded={checkPlayback} onError={() => setFailed(true)} />
-      <p>{failed ? 'Lecture indisponible. Retrouvez le contexte dans le dossier.' :
-        ready ? 'Commencez par la question 1 avant de consulter le carnet de visite.' : 'Regardez la vidéo sans son jusqu’à la fin pour ouvrir le dossier.'}</p>
+      <p>{failed ? 'Lecture indisponible. Vous pouvez ouvrir l’atelier.' :
+        ready ? 'Préparez votre inspection avant de consulter le carnet de visite.' : 'Regardez la vidéo sans son jusqu’à la fin pour ouvrir le dossier.'}</p>
       <button disabled={!ready && !failed} onClick={start}>{answers.length ? 'Reprendre' : 'Commencer'} l’atelier →</button>
       <p>Lecture 5 min · Préparation 10 min · Visite 15 min · Compte rendu 10 min · Débriefing 20 min</p>
     </section> : <>
-      <nav className={s.tabs} aria-label="Dossier de travail">
-        {tabs.map(({id, label, detail}) => <button key={id} aria-pressed={tab === id}
-          onClick={() => openTab(id)}>
-          {label}<small>{detail}</small>
+      <nav className={s.tabs + ' ' + v.tabs} aria-label="Dossier de travail">
+        {tabs.map(label => <button key={label} aria-pressed={tab === label}
+          onClick={() => { setTab(label); window.scrollTo({top: 0, behavior: 'instant'}); }}>
+          {label}
         </button>)}
-        <button onClick={() => panel.current?.showModal()}>Rappel du contexte</button>
       </nav>
-      <article className={s.sheet} key={tab}>
-        {tab !== 'carnet' && <p role="status">{offline ? 'Sauvegarde indisponible. Copiez vos saisies avant de quitter la page.' : 'Vos saisies sont enregistrées automatiquement dans ce navigateur uniquement.'}</p>}
-        {tab === 'carnet' ? <>
+      {tab === 'Carnet de visite' ? <article className={s.sheet}>
           <div className={s.bar}><span>Document 4A · Jeudi, 14 h – 16 h</span><span>Volkswagen de Lescar</span></div>
           <h2>Carnet de visite</h2>
           <div className={v.controls} onKeyDown={event => {
@@ -128,18 +122,24 @@ export default function Atelier() {
               {situations.map((text, i) => <div key={i} aria-hidden={current !== i}>{text}</div>)}
             </div>
           </div>
-          <button className={v.action} onClick={() => openTab('grille', current)}>Compléter la ligne {current + 1} du document 4B →</button>
-        </> : tab === 'grille' ? <>
-          <h2>Document 4B · Grille d’observation</h2>
-          <p>Décrivez les faits sans interprétation. Cliquez sur un numéro pour relire la situation.</p>
+          <button className={v.action} onClick={openObservation}>Ouvrir la grille d’observation terrain →</button>
+      </article> : <article className={s.sheet} key={tab}>
+        <h2>{tab === 'Préparation' ? 'Préparation de l’inspection' : tab}</h2>
+        <p role="status">{offline ? 'Sauvegarde indisponible. Téléchargez le PDF avant de quitter la page.' : 'Vos saisies sont enregistrées automatiquement dans ce navigateur uniquement.'}</p>
+        {tab === 'Préparation' ? <div className={v.prep}>
+          {preparation.map((label, i) => <label key={label}>{label}
+            <textarea rows={3} value={answers[i] ?? ''} onChange={e => update(i, e.target.value)} />
+          </label>)}
+        </div> : tab === 'Grille d’observation terrain' ? <>
+          <p>Décrivez les faits sans interprétation.</p>
           <div className={v.grid}>
             <div className={v.head}><span>N°</span>{columns.map(c => <span key={c}>{c}</span>)}</div>
-            {situations.map((_, i) => <div key={i} id={'ligne-' + i} className={v.row} data-current={current === i}>
-              <button aria-label={'Relire la situation ' + (i + 1)} onClick={() => openTab('carnet', i)}>{i + 1}</button>
+            {observationRows.map((number, i) => <div key={number} className={v.row}>
+              <strong className={v.number}>{number}</strong>
               {columns.map((column, j) => {
-                const index = questions.length + i * columns.length + j;
+                const index = preparation.length + i * columns.length + j;
                 const props = {
-                  'aria-label': 'Situation ' + (i + 1) + ' · ' + column,
+                  'aria-label': 'Ligne ' + number + ' · ' + column,
                   value: answers[index] ?? '',
                   onChange: (e: React.ChangeEvent<HTMLTextAreaElement | HTMLSelectElement>) => update(index, e.target.value),
                 };
@@ -151,19 +151,20 @@ export default function Atelier() {
             </div>)}
           </div>
         </> : <>
-          <h2>Préparez et restituez votre inspection</h2>
-          {questions.map((question, i) => <label key={question}>
-            {i + 1}. {question}
-            <textarea rows={i === 0 || i === questions.length - 1 ? 7 : 4} placeholder="Réponse du groupe" value={answers[i] ?? ''}
-              onChange={e => update(i, e.target.value)} />
-          </label>)}
+          <p>Racontez votre visite. Qu’avez-vous ressenti sur le terrain ? Que pensez-vous des situations observées et quelles actions souhaitez-vous proposer ?</p>
+          {report.map((label, i) => {
+            const index = fieldKeys.length - report.length + i;
+            return <label key={label}>{label}
+              <textarea rows={i === report.length - 1 ? 2 : 5} value={answers[index] ?? ''}
+                onChange={e => update(index, e.target.value)} />
+            </label>;
+          })}
+          <button className={v.action} disabled={busy} onClick={download}>
+            {busy ? 'Création du PDF…' : 'Télécharger la présentation PDF · Format paysage'}
+          </button>
+          {error && <p role="alert">Le PDF n’a pas pu être généré. Réessayez dans quelques instants.</p>}
         </>}
-      </article>
-      <dialog ref={panel} className={s.panel}>
-        <form method="dialog"><button>Fermer ×</button></form>
-        <h2>Volkswagen de Lescar</h2>
-        {contexte.map(p => <p key={p}>{p}</p>)}
-      </dialog>
+      </article>}
     </>}
   </main>;
 }

@@ -16,9 +16,17 @@ export const situations = [
   "Un extincteur est masqué par une pile de pneus ; l’issue de secours du fond de l’atelier est encombrée par un chariot de pièces et des pare-chocs démontés. Deux bidons de diluant ouverts sont posés près du poste de soudure, hors de l’armoire de sécurité."
 ];
 
-export const questions = [
-  "Préparation (10 min). Rédigez le projet de délibération organisant l’inspection : objet, zone, date et créneau horaire, membres participants, durée prévisible. Indiquez les personnes que vous pourriez solliciter et les documents que vous consulterez avant la visite.",
-  "Observation (15 min). À partir du carnet de visite, complétez la grille du document 4B. Attention : décrivez des faits, pas des jugements.",
-  "Hiérarchisation. Retenez les trois situations qui vous paraissent prioritaires. Pour chacune, indiquez la suite que vous donnez : immédiatement sur place, puis après la visite.",
-  "Compte rendu (10 min). Rédigez le plan du compte rendu d’inspection et précisez à qui vous l’adressez."
+export const preparation = [
+  'Objet de l’inspection', 'Zone à inspecter', 'Date', 'Créneau horaire',
+  'Membres participants', 'Durée prévisible', 'Personnes à solliciter', 'Documents à consulter',
+];
+export const observationRows = Array.from({length: 8}, (_, i) => i + 1);
+export const columns = ['Famille de risque', 'Faits constatés (sans interprétation)', 'Salariés exposés', 'Priorité (1 à 3)', 'Proposition du CSE'];
+export const report = ['Déroulement et constats', 'Notre ressenti', 'Notre analyse', 'Priorités et suites à donner', 'Destinataires du compte rendu'];
+
+// Les 40 cellules gardent les clés 5 à 44 de la première version.
+export const fieldKeys = [
+  ...preparation.map((_, i) => 'prep.' + i),
+  ...observationRows.flatMap((_, i) => columns.map((_, j) => String(5 + i * columns.length + j))),
+  '4', 'ressenti', 'analyse', '3', 'destinataires',
 ];
