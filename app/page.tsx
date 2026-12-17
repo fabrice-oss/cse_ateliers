@@ -33,39 +33,39 @@ const workshops = [
   },
   {
     number: '04',
-    type: 'Outil guidé · 2027',
-    title: 'Préparer une inspection',
-    description: 'Planifiez votre prochaine inspection, consignez les observations du terrain et produisez un rapport professionnel pour la direction.',
-    meta: 'Avant · Pendant · Après · Rapport PDF',
-    href: '/ateliers/inspection',
-    accent: 'inspection',
+    type: 'Atelier n°4',
+    title: 'Chasse aux risques',
+    description: 'Explorez cinq scènes de la concession et nommez les risques repérés à l’aide des ressources de l’INRS.',
+    meta: '5 images · 15 réponses par image',
+    href: '/ateliers/chasse-aux-risques',
+    accent: 'lime',
   },
   {
     number: '05',
-    type: 'Atelier guidé · DUERP',
-    title: 'Construire une ligne DUERP',
-    description: 'Partez du travail réel, identifiez le risque et le danger, puis calculez le risque brut et le risque résiduel.',
-    meta: '5 étapes · Cotation · Tableau DUERP · PDF',
-    href: '/ateliers/duerp',
-    accent: 'duerp',
+    type: 'Atelier n°5',
+    title: 'Les situations de travail',
+    description: 'Décrivez le travail réel avec la méthode ITAMAMI, évaluez cinq situations et proposez des actions de prévention.',
+    meta: 'Vidéo · 4 tableaux · Criticité · Rapport PDF',
+    href: '/ateliers/situations-de-travail',
+    accent: 'blue',
   },
   {
     number: '06',
-    type: 'Atelier guidé · Prévention',
-    title: 'Construire un plan d’action',
-    description: 'Reprenez un risque du DUERP, examinez les neuf principes de prévention et organisez une action concrète et vérifiable.',
-    meta: '9 principes · Pilotage · Échéances · PDF',
-    href: '/ateliers/plan-action',
-    accent: 'action',
+    type: 'Atelier n°6',
+    title: 'Un DUERP « sans changement » à l’heure du véhicule électrique',
+    description: 'Examinez le DUERP et le projet de PAPRIPACT 2027 pour préparer l’avis du CSE du 14 octobre.',
+    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
+    href: '/ateliers/duerp-2027',
+    accent: 'duerp',
   },
   {
     number: '07',
-    type: 'Atelier guidé · AT/MP',
-    title: 'Accident de travail',
-    description: 'Découvrez la méthode de l’arbre des causes, puis conduisez une enquête guidée avec une vidéo disponible à chaque étape.',
-    meta: '2 parcours · Arbre des causes · Enquête',
-    href: '/ateliers/accident-travail',
-    accent: 'investigation',
+    type: 'Atelier n°7',
+    title: 'Inspection CSE',
+    description: 'Préparez la visite de la concession de Lescar, examinez huit situations et consignez vos observations dans la grille du CSE.',
+    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
+    href: '/ateliers/inspection-apres-vente',
+    accent: 'inspection',
   },
   {
     number: '08',
@@ -141,12 +141,12 @@ const workshops = [
   },
   {
     number: '16',
-    type: 'Étude de cas · Atelier n°5',
-    title: 'Un DUERP « sans changement » à l’heure du véhicule électrique',
-    description: 'Examinez le DUERP et le projet de PAPRIPACT 2027 pour préparer l’avis du CSE du 14 octobre.',
-    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
-    href: '/ateliers/duerp-2027',
-    accent: 'duerp',
+    type: 'Atelier guidé · Prévention',
+    title: 'Construire un plan d’action',
+    description: 'Reprenez un risque du DUERP, examinez les neuf principes de prévention et organisez une action concrète et vérifiable.',
+    meta: '9 principes · Pilotage · Échéances · PDF',
+    href: '/ateliers/plan-action',
+    accent: 'action',
   },
   {
     number: '17',
@@ -159,21 +159,30 @@ const workshops = [
   },
   {
     number: '18',
-    type: 'Étude de cas · Atelier n°4',
-    title: 'Inspection CSE',
-    description: 'Préparez la visite de la concession de Lescar, examinez huit situations et consignez vos observations dans la grille du CSE.',
-    meta: '60 min · Groupes de 3 ou 4 · Vidéo',
-    href: '/ateliers/inspection-apres-vente',
-    accent: 'inspection',
+    type: 'Atelier guidé · AT/MP',
+    title: 'Accident de travail',
+    description: 'Découvrez la méthode de l’arbre des causes, puis conduisez une enquête guidée avec une vidéo disponible à chaque étape.',
+    meta: '2 parcours · Arbre des causes · Enquête',
+    href: '/ateliers/accident-travail',
+    accent: 'investigation',
   },
   {
     number: '19',
-    type: 'Observation · Automobile',
-    title: 'Chasse aux risques',
-    description: 'Explorez cinq scènes de la concession et nommez les risques repérés à l’aide des ressources de l’INRS.',
-    meta: '5 images · 15 réponses par image',
-    href: '/ateliers/chasse-aux-risques',
-    accent: 'lime',
+    type: 'Outil guidé · 2027',
+    title: 'Préparer une inspection',
+    description: 'Planifiez votre prochaine inspection, consignez les observations du terrain et produisez un rapport professionnel pour la direction.',
+    meta: 'Avant · Pendant · Après · Rapport PDF',
+    href: '/ateliers/inspection',
+    accent: 'inspection',
+  },
+  {
+    number: '20',
+    type: 'Atelier guidé · DUERP',
+    title: 'Construire une ligne DUERP',
+    description: 'Partez du travail réel, identifiez le risque et le danger, puis calculez le risque brut et le risque résiduel.',
+    meta: '5 étapes · Cotation · Tableau DUERP · PDF',
+    href: '/ateliers/duerp',
+    accent: 'duerp',
   },
 ];
 
@@ -202,10 +211,10 @@ export default function Home() {
             <p className="eyebrow">La bibliothèque</p>
             <h2>Choisissez un atelier</h2>
           </div>
-          <p>Les ateliers 16, 18 et 19 sont ouverts pour cette session.</p>
+          <p>Les ateliers 4, 5, 6 et 7 sont ouverts pour cette session.</p>
         </div>
 
-        <div className="workshop-cards seven-cards">
+        <div className="workshop-cards four-cards">
           {workshops.filter(w => availableWorkshops.has(w.href)).map((workshop) => (
             <a className={`workshop-card ${workshop.accent}`} href={workshop.href} key={workshop.number}>
               <div className="workshop-card-top">

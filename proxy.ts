@@ -6,7 +6,8 @@ export function proxy(request: NextRequest) {
   if (path.startsWith('/api/')) {
     return NextResponse.json({error: 'Activité verrouillée'}, {status: 403});
   }
-  if (availableWorkshops.has(path) || path === '/ateliers/inspection-apres-vente.mp4'
+  if (availableWorkshops.has(path) || path === '/ateliers/situations-de-travail.mp4'
+    || path === '/ateliers/inspection-apres-vente.mp4'
     || path === '/ateliers/duerp-2027.mp4' || path.startsWith('/ateliers/chasse-aux-risques/')) {
     return NextResponse.next();
   }

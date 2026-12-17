@@ -9,7 +9,7 @@ import v from './visite.module.css';
 const tabs = ['Préparation', 'Carnet de visite', 'Grille d’observation terrain', 'Compte rendu'] as const;
 type Tab = typeof tabs[number];
 const key = 'cse.inspection4.';
-const videoVersion = '6a2a22a2b9';
+const videoVersion = 'inspection7';
 
 export default function Atelier() {
   const [intro, setIntro] = useState(true);
@@ -77,11 +77,11 @@ export default function Atelier() {
       {!intro && <button onClick={() => { setIntro(true); window.scrollTo(0, 0); }}>Revoir la vidéo</button>}
     </header>
     <section className={s.hero}>
-      <p>Atelier n°4 · 60 min · Groupes de 3 ou 4</p>
-      <h1>Inspection à l’atelier après-vente</h1>
+      <p>Atelier n°7 · 60 min · Groupes de 3 ou 4</p>
+      <h1>Inspection du CSE</h1>
     </section>
     {intro ? <section className={s.intro}>
-      <video aria-label="Présentation de l’atelier 4" controls playsInline preload="auto"
+      <video aria-label="Présentation de l’atelier 7" controls playsInline preload="auto"
         ref={video => { if (video) checkPlayback({ currentTarget: video }); }}
         src={'/ateliers/inspection-apres-vente.mp4?v=' + videoVersion} onLoadedMetadata={checkPlayback}
         onTimeUpdate={checkPlayback} onSeeked={checkPlayback} onPause={checkPlayback}

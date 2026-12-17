@@ -52,13 +52,13 @@ export default function Atelier() {
       {!intro && <button onClick={() => { setIntro(true); window.scrollTo(0, 0); }}>Revoir la vidéo</button>}
     </header>
     <section className={s.hero}>
-      <p>Atelier n°5 · 60 min · Groupes de 3 ou 4</p>
+      <p>Atelier n°6 · 60 min · Groupes de 3 ou 4</p>
       <h1>Un DUERP « sans changement » à l’heure du véhicule électrique</h1>
     </section>
     {intro ? <section className={s.intro}>
-      <video aria-label="Présentation de l’atelier 5" controls playsInline preload="auto"
+      <video aria-label="Présentation de l’atelier 6" controls playsInline preload="auto"
         ref={video => { if (video) checkPlayback({ currentTarget: video }); }}
-        src="/ateliers/duerp-2027.mp4" onLoadedMetadata={checkPlayback}
+        src="/ateliers/duerp-2027.mp4?v=6" onLoadedMetadata={checkPlayback}
         onTimeUpdate={checkPlayback} onSeeked={checkPlayback} onPause={checkPlayback}
         onEnded={checkPlayback} onError={() => setFailed(true)} />
       <p>{failed ? 'Lecture indisponible. Retrouvez le contexte dans le dossier.' :
