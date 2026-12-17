@@ -1,10 +1,10 @@
 'use client';
 
-/* eslint-disable react-hooks/set-state-in-effect, @next/next/no-html-link-for-pages */
+/* eslint-disable react-hooks/set-state-in-effect */
 
 import InvestigationVideo from './investigation-video';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Children, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   addEdge,
   applyEdgeChanges,
@@ -39,7 +39,6 @@ import {
 } from './investigation-data';
 
 type CauseNature = 'Humaine' | 'Organisationnelle' | 'Technique';
-type NodeType = 'Fait variable' | 'Fait permanent' | 'Fait de base';
 
 type Witness = { id: string; name: string; role: string; statement: string };
 type ExtraTraining = { id: string; name: string; date: string };
@@ -47,16 +46,12 @@ type Fact = {
   id: string;
   description: string;
   nature: CauseNature;
-  nodeType: NodeType;
-  actionable: boolean;
   parentId: string;
 };
 
 type CauseNodeData = {
   label: string;
   nature?: CauseNature;
-  nodeType?: NodeType;
-  actionable?: boolean;
   ultimate?: boolean;
 };
 
@@ -133,7 +128,7 @@ const TOTAL_STEPS = steps.length;
 
 const makeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 const blankWitness = (): Witness => ({ id: makeId(), name: '', role: '', statement: '' });
-const blankFact = (): Fact => ({ id: makeId(), description: '', nature: 'Organisationnelle', nodeType: 'Fait variable', actionable: false, parentId: DAMAGE_ID });
+const blankFact = (): Fact => ({ id: makeId(), description: '', nature: 'Organisationnelle', parentId: DAMAGE_ID });
 
 const initialData: InvestigationData = {
   eventType: 'Accident du travail', company: '', site: '', accidentDate: '', accidentTime: '', investigators: '', cseInvestigation: true,
@@ -170,12 +165,12 @@ const exampleData: InvestigationData = {
 };
 
 const exampleFacts: Fact[] = [
-  { id: 'ex-1', description: 'La main se trouve dans la zone dangereuse lorsque le poussoir redémarre.', nature: 'Humaine', nodeType: 'Fait variable', actionable: false, parentId: DAMAGE_ID },
-  { id: 'ex-2', description: 'Le carter est ouvert sans coupure de l’alimentation générale.', nature: 'Technique', nodeType: 'Fait variable', actionable: false, parentId: 'ex-1' },
-  { id: 'ex-3', description: 'Une chute de papier est coincée près de la lame.', nature: 'Technique', nodeType: 'Fait variable', actionable: false, parentId: 'ex-1' },
-  { id: 'ex-4', description: 'La procédure de débourrage ne prévoit pas de point de consignation accessible.', nature: 'Organisationnelle', nodeType: 'Fait de base', actionable: true, parentId: 'ex-2' },
-  { id: 'ex-5', description: 'Le dispositif d’interverrouillage n’empêche pas le mouvement du poussoir.', nature: 'Technique', nodeType: 'Fait de base', actionable: true, parentId: 'ex-2' },
-  { id: 'ex-6', description: 'Le retard de production conduit l’équipe à écourter les arrêts de ligne.', nature: 'Organisationnelle', nodeType: 'Fait permanent', actionable: true, parentId: 'ex-3' },
+  { id: 'ex-1', description: 'La main se trouve dans la zone dangereuse lorsque le poussoir redémarre.', nature: 'Humaine', parentId: DAMAGE_ID },
+  { id: 'ex-2', description: 'Le carter est ouvert sans coupure de l’alimentation générale.', nature: 'Technique', parentId: 'ex-1' },
+  { id: 'ex-3', description: 'Une chute de papier est coincée près de la lame.', nature: 'Technique', parentId: 'ex-1' },
+  { id: 'ex-4', description: 'La procédure de débourrage ne prévoit pas de point de consignation accessible.', nature: 'Organisationnelle', parentId: 'ex-2' },
+  { id: 'ex-5', description: 'Le dispositif d’interverrouillage n’empêche pas le mouvement du poussoir.', nature: 'Technique', parentId: 'ex-2' },
+  { id: 'ex-6', description: 'Le retard de production conduit l’équipe à écourter les arrêts de ligne.', nature: 'Organisationnelle', parentId: 'ex-3' },
 ];
 
 const formatDate = (value: string) => value ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(`${value}T12:00:00`)) : 'Non renseignée';
@@ -213,7 +208,7 @@ const buildInitialGraph = (facts: Fact[], ultimateLabel: string) => {
       id: fact.id,
       type: 'causeFact',
       position: { x: 920 - level * 310, y: 70 + index * 150 },
-      data: { label: fact.description, nature: fact.nature, nodeType: fact.nodeType, actionable: fact.actionable },
+      data: { label: fact.description, nature: fact.nature },
       deletable: false,
     };
   });
@@ -315,14 +310,14 @@ export default function InvestigationWorkshop() {
     return () => window.clearTimeout(timer);
   }, [data, witnesses, facts, graphNodes, graphEdges, step, hydrated]);
 
-  const usableWitnesses = useMemo(() => witnesses.filter((item) => item.name.trim() || item.statement.trim()), [witnesses]);
+  const usableWitnesses = useMemo(() => witnesses.filter((item) => item.name.trim() || item.role.trim() || item.statement.trim()), [witnesses]);
   const usableFacts = useMemo(() => facts.filter((item) => item.description.trim()), [facts]);
-  const rootCauses = useMemo(() => usableFacts.filter((item) => item.actionable || item.nodeType === 'Fait de base'), [usableFacts]);
-  const completion = useMemo(
-    () => [data.company, data.accidentDate, data.victimName || data.victimFirstName, data.victimPosition, data.usualTask, data.sector, data.narrative, data.harmfulEvent, usableFacts.length ? 'faits' : '']
-      .filter(Boolean).length,
-    [data, usableFacts],
-  );
+
+  const [videoOpen, setVideoOpen] = useState(false);
+  const goToStep = (next: number) => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
   useEffect(() => {
     if (!hydrated) return;
@@ -385,7 +380,7 @@ export default function InvestigationWorkshop() {
     setGraphNodes(exampleGraph.nodes);
     setGraphEdges(exampleGraph.edges);
     setGraphSeeded(true);
-    setStep(1);
+    goToStep(1);
   };
 
   const resetWorkshop = () => {
@@ -396,7 +391,7 @@ export default function InvestigationWorkshop() {
     setGraphNodes([]);
     setGraphEdges([]);
     setGraphSeeded(true);
-    setStep(1);
+    goToStep(1);
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
   };
@@ -427,11 +422,6 @@ export default function InvestigationWorkshop() {
         slide.addText(kicker.toUpperCase(), { x: 0.65, y: 0.55, w: 4.5, h: 0.26, fontSize: 8, bold: true, color: '176F52', charSpacing: 1.4, margin: 0 });
         slide.addText(title, { x: 0.65, y: 0.92, w: 11.9, h: 0.56, fontSize: 28, bold: false, color: '16342B', margin: 0, breakLine: false, fit: 'shrink' });
       };
-      const addSection = (slide: ReturnType<typeof pptx.addSlide>, title: string, body: string, x: number, y: number, w: number, h: number) => {
-        slide.addText(title.toUpperCase(), { x, y, w, h: 0.22, fontSize: 8, bold: true, color: '176F52', charSpacing: 1.1, margin: 0 });
-        slide.addText(body.trim() || 'Non renseigné', { x, y: y + 0.32, w, h: h - 0.32, fontSize: 15, color: '30483F', valign: 'top', margin: 0.02, breakLine: false, fit: 'shrink' });
-      };
-
       const cover = pptx.addSlide('REPORT');
       cover.background = { color: '16342B' };
       cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 7.5, fill: { color: 'DFF16A' }, line: { color: 'DFF16A' } });
@@ -455,56 +445,115 @@ export default function InvestigationWorkshop() {
       });
       method.addText(data.cseInvestigation ? 'Enquête menée par les représentants du personnel au sens de l’article L. 2312-5 du Code du travail.' : 'Enquête menée dans le cadre des travaux du CSE.', { x: 0.65, y: 5.25, w: 11.9, h: 0.4, fontSize: 11, italic: true, color: '52655D', margin: 0 });
 
-      const framing = pptx.addSlide('REPORT');
-      addTitle(framing, 'Cadre de l’enquête', '01 · Identification');
-      addSection(framing, 'Entreprise', [data.company, data.site].filter(Boolean).join('\n'), 0.65, 1.85, 3.7, 1.15);
-      addSection(framing, 'Événement', `${data.eventType}\n${formatDate(data.accidentDate)}${data.accidentTime ? ` à ${data.accidentTime}` : ''}`, 4.65, 1.85, 3.8, 1.15);
-      addSection(framing, 'Lieu', [data.sector, data.subSector].filter(Boolean).join(' — '), 8.75, 1.85, 3.9, 1.15);
-      addSection(framing, 'Enquêteurs', data.investigators, 0.65, 3.55, 5.7, 1.85);
-      addSection(framing, 'Secours et premiers soins', `SST intervenu : ${data.sstIntervened ? data.firstAidBy || 'oui' : 'non'}\nSoins : ${data.firstAid || 'non renseignés'}\nSecours extérieurs : ${listOrNone(data.externalHelpKinds, data.externalHelp)}\nRegistre des accidents bénins : ${data.benignRegister ? 'inscrit' : 'non inscrit'}`, 6.7, 3.55, 5.95, 1.85);
-
-      const individual = pptx.addSlide('REPORT');
-      addTitle(individual, 'Qui — l’individu', '02 · I');
-      addSection(individual, 'Personne concernée', `${[data.victimFirstName, data.victimName].filter(Boolean).join(' ') || 'Non renseignée'}\n${[data.victimAge && `${data.victimAge} ans`, data.victimSex].filter(Boolean).join(' — ')}\n${data.victimJob}`, 0.65, 1.75, 3.7, 1.75);
-      addSection(individual, 'Poste et parcours', `Poste : ${data.victimPosition || 'non renseigné'}\nAncienneté au poste : ${data.victimTenure || 'non renseignée'}\nEntrée dans l’entreprise : ${formatDate(data.victimCompanyEntry)}\nUnité de travail : ${data.victimUnit || 'non renseignée'}\nHoraires : ${listOrNone(data.schedules)}`, 4.65, 1.75, 3.9, 1.75);
-      addSection(individual, 'Suivi médical', `Dernière visite : ${formatDate(data.lastMedicalVisit)}`, 8.85, 1.75, 3.8, 1.75);
-      const trainingLines = [
-        ...fixedTrainings.filter((name) => data.trainings[name]).map((name) => `${name} — ${formatDate(data.trainings[name])}`),
-        ...data.extraTrainings.filter((item) => item.name.trim()).map((item) => `${item.name} — ${item.date ? formatDate(item.date) : 'date non renseignée'}`),
-      ];
-      addSection(individual, 'Formations et compétences', trainingLines.length ? trainingLines.join('\n') : 'Aucune formation renseignée.', 0.65, 3.9, 7.9, 2.4);
-      addSection(individual, 'Précisions', data.victimTraining, 8.85, 3.9, 3.8, 2.4);
-
-      const work = pptx.addSlide('REPORT');
-      addTitle(work, 'Travail réel, matériels et milieu', '03 · T/A · Ma · Mi');
-      addSection(work, 'Tâche habituelle', data.usualTask, 0.65, 1.75, 5.8, 2.05);
-      addSection(work, 'Matériels et protections', `Équipements : ${data.equipment || 'non renseignés'}\nProduits : ${data.products || 'non renseignés'}${data.products ? ` (FDS : ${data.fdsChecked})` : ''}\nMatières : ${data.materials || 'non renseignées'}\nEPI : ${listOrNone(data.epis, data.otherEpi)}\nEPC : ${data.collectiveProtection || 'non renseignés'}`, 6.8, 1.75, 5.85, 2.05);
-      addSection(work, 'Milieu', `Sol : ${data.floorCondition || 'non renseigné'}\nEncombrement : ${data.cluttered ? 'oui' : 'non'}\nDifférences de niveau : ${data.levelDifferences ? 'oui' : 'non'}\nÉclairage satisfaisant : ${data.lightingOk ? 'oui' : 'non'}\nNuisances : ${listOrNone(data.nuisanceKinds, data.nuisances)}`, 0.65, 4.25, 5.8, 1.65);
-      addSection(work, 'Éléments recueillis', `Témoins : ${usableWitnesses.map((item) => item.name).join(', ') || 'aucun renseigné'}\nPoste habituel : ${data.usualWorkstation ? 'oui' : 'non'}\nDéplacement : ${[data.tripFrom, data.tripTo].filter(Boolean).join(' → ') || 'sans objet'}${data.tripReason ? ` (${data.tripReason})` : ''}`, 6.8, 4.25, 5.85, 1.65);
-
-      const story = pptx.addSlide('REPORT');
-      addTitle(story, 'Déroulement et conséquences', '04 · Reconstitution');
-      addSection(story, 'Récit objectif', data.narrative, 0.65, 1.7, 8.1, 3.95);
-      addSection(story, 'Conséquences', `${data.consequenceType}\n${data.daysOff ? `${data.daysOff} jour(s) d’arrêt` : ''}\n${data.injuryLocation}\n${listOrNone(data.injuryTypes)}\n${data.injuryNature}`, 9.15, 1.7, 3.5, 1.95);
-      addSection(story, 'Fait ultime', data.harmfulEvent, 9.15, 4.15, 3.5, 1.5);
-
-      const factChunks = usableFacts.length ? Array.from({ length: Math.ceil(usableFacts.length / 7) }, (_, index) => usableFacts.slice(index * 7, index * 7 + 7)) : [[]];
-      factChunks.forEach((chunk, chunkIndex) => {
-        const slide = pptx.addSlide('REPORT');
-        addTitle(slide, `Faits établis${factChunks.length > 1 ? ` (${chunkIndex + 1}/${factChunks.length})` : ''}`, '05 · Analyse');
-        if (!chunk.length) slide.addText('Aucun fait renseigné.', { x: 0.7, y: 2, w: 11.8, h: 0.5, fontSize: 18, color: '52655D', margin: 0 });
-        chunk.forEach((fact, index) => {
-          const y = 1.68 + index * 0.7;
-          const color = fact.nature === 'Organisationnelle' ? '6B3FA0' : fact.nature === 'Technique' ? '2463A6' : 'A24135';
-          slide.addText(`${chunkIndex * 7 + index + 1}`.padStart(2, '0'), { x: 0.68, y, w: 0.42, h: 0.28, fontSize: 10, bold: true, color, margin: 0 });
-          slide.addText(fact.description, { x: 1.25, y: y - 0.04, w: 8.6, h: 0.42, fontSize: 13, color: '243C33', margin: 0, breakLine: false, fit: 'shrink' });
-          slide.addText(`${fact.nature} · ${fact.nodeType}${fact.actionable ? ' · actionnable' : ''}`, { x: 10.1, y, w: 2.5, h: 0.28, fontSize: 8, bold: true, color, align: 'right', margin: 0, fit: 'shrink' });
-          slide.addShape(pptx.ShapeType.line, { x: 0.68, y: y + 0.48, w: 11.95, h: 0, line: { color: 'D7DFDA', width: 0.7 } });
+      // Each row keeps its label, value and (for facts) original number together.
+      const table = (title: string, section: string, rows: string[][],
+        headers = ['Rubrique', 'Réponse'], widths = [4, 8]) => {
+        const wrap = (value: string, col: number) => {
+          const limit = Math.floor((widths[col] - 0.24) * 9);
+          return (value.trim() || 'Non renseigné').split(/\r?\n/).flatMap(line => {
+            const lines = [];
+            while (line.length > limit) {
+              const space = line.lastIndexOf(' ', limit);
+              const end = space > 0 ? space : limit;
+              lines.push(line.slice(0, end));
+              line = line.slice(end).trimStart();
+            }
+            return [...lines, line];
+          });
+        };
+        type Row = { cells: string[]; height: number };
+        const pages: Row[][] = [[]];
+        let used = 0;
+        for (const row of rows) {
+          const columns = row.map(wrap);
+          const count = Math.max(...columns.map(lines => lines.length));
+          for (let offset = 0; offset < count; offset += 16) {
+            const height = 0.19 + Math.min(16, count - offset) * 0.25;
+            if (used + height > 4.65) {
+              pages.push([]);
+              used = 0;
+            }
+            const cells = columns.map((lines, i) => {
+              if (offset && i === 0 && lines.length <= 16) return lines.join('\n');
+              if (offset && headers[i] === 'Nature') return row[i];
+              return lines.slice(offset, offset + 16).join('\n');
+            });
+            pages[pages.length - 1].push({cells, height});
+            used += height;
+          }
+        }
+        pages.forEach((page, index) => {
+          const slide = pptx.addSlide('REPORT');
+          addTitle(slide, pages.length > 1 ? `${title} (${index + 1}/${pages.length})` : title, section);
+          if (!page.length) {
+            slide.addText('Aucune saisie', {x: 0.65, y: 1.8, w: 12, h: 0.5, fontSize: 16, color: '52655D'});
+            return;
+          }
+          slide.addTable([headers, ...page.map(row => row.cells)].map((row, r) =>
+            row.map((text, c) => ({text, options: {
+              fill: {color: !r ? '16342B' : r % 2 ? 'FFFFFF' : 'EAF0EB'},
+              color: !r ? 'FFFFFF' : c ? '243C33' : '176F52', bold: !r || !c,
+            }}))), {
+            x: 0.65, y: 1.65, w: 12, colW: widths, rowH: [0.44, ...page.map(row => row.height)],
+            autoPage: false, fontFace: 'Aptos', fontSize: 13, valign: 'middle',
+            margin: [0.04, 0.1, 0.04, 0.1], border: {type: 'solid', pt: 0.5, color: 'D7DFDA'},
+          });
         });
-      });
+      };
+      const yes = (value: boolean) => value ? 'Oui' : 'Non';
+      table('Événement et cadre de l’enquête', '01 · Cadrer', [
+        ['Type d’événement', data.eventType], ['Raison sociale', data.company],
+        ['Enquêteurs', data.investigators], ['Date de l’événement', formatDate(data.accidentDate)],
+        ['Heure', data.accidentTime], ['Site de l’événement', data.site], ['Enquête du CSE', yes(data.cseInvestigation)],
+      ]);
+      table('Secours et premiers soins', '01 · Cadrer', [
+        ['Premiers soins donnés par', data.firstAidBy], ['Soins réalisés', data.firstAid],
+        ['Intervention du SST', yes(data.sstIntervened)], ['Registre des accidents bénins', yes(data.benignRegister)],
+        ['Secours extérieurs', listOrNone(data.externalHelpKinds)], ['Précisions', data.externalHelp],
+      ]);
+      table('La personne concernée', '02 · Individu', [
+        ['Nom ou identifiant anonymisé', data.victimName], ['Prénom', data.victimFirstName],
+        ['Âge', data.victimAge], ['Sexe', data.victimSex], ['Profession', data.victimJob],
+        ['Poste au moment de l’événement', data.victimPosition], ['Ancienneté au poste', data.victimTenure],
+        ['Entrée dans l’entreprise', formatDate(data.victimCompanyEntry)], ['Unité de travail', data.victimUnit],
+        ['Horaires', listOrNone(data.schedules)],
+      ]);
+      table('Formations et compétences', '02 · Individu', [
+        ...fixedTrainings.filter(name => data.trainings[name]).map(name => [name, formatDate(data.trainings[name])]),
+        ...data.extraTrainings.map(item => [item.name, formatDate(item.date)]),
+        ['Précisions', data.victimTraining], ['Dernière visite médicale', formatDate(data.lastMedicalVisit)],
+      ]);
+      table('Tâche et activité', '03 · Tâche', [['Travail habituel', data.usualTask]]);
+      table('Matériels et produits', '04 · Matériel', [
+        ['Équipements de travail', data.equipment], ['Matières', data.materials], ['Produits utilisés', data.products],
+        ['Fiche de données de sécurité', data.products ? data.fdsChecked : 'Non concerné'],
+      ]);
+      table('Protections individuelles et collectives', '04 · Matériel', [
+        ['EPI portés', listOrNone(data.epis)], ['Autres EPI', data.otherEpi], ['Protections collectives', data.collectiveProtection],
+      ]);
+      table('Le milieu de travail', '05 · Milieu', [
+        ['Secteur', data.sector], ['Sous-secteur ou machine', data.subSector], ['Poste habituel', yes(data.usualWorkstation)],
+        ['État du sol', data.floorCondition], ['Encombrement', yes(data.cluttered)], ['Différences de niveau', yes(data.levelDifferences)],
+        ['Éclairage satisfaisant', yes(data.lightingOk)], ['Nuisances', listOrNone(data.nuisanceKinds)], ['Précisions', data.nuisances],
+      ]);
+      table('Déplacement', '05 · Milieu', [
+        ['Lieu de départ', data.tripFrom], ['Lieu d’arrivée', data.tripTo], ['Motif du déplacement', data.tripReason],
+      ]);
+      table('Conséquences de l’événement', '06 · Conséquences', [
+        ['Type', data.consequenceType], ['Nombre de jours d’arrêt', data.daysOff], ['Siège des lésions', data.injuryLocation],
+      ]);
+      table('Lésions', '06 · Conséquences', [
+        ['Nature des lésions', listOrNone(data.injuryTypes)], ['Précisions sur les lésions', data.injuryNature],
+      ]);
+      table('Reconstitution', '07 · Faits', [['Récit objectif', data.narrative], ['Fait ultime', data.harmfulEvent]]);
+      table('Témoins', '07 · Faits', usableWitnesses.map(w => [w.name, w.role, w.statement]),
+        ['Nom', 'Poste ou rôle', 'Déclaration'], [2.5, 2.5, 7]);
+      table('Liste des faits établis', '07 · Faits',
+        facts.flatMap((f, i) => f.description.trim() ? [[`Fait ${i + 1}`, f.description, f.nature]] : []),
+        ['N°', 'Description factuelle', 'Nature'], [1.4, 8, 2.6]);
 
       const tree = pptx.addSlide('REPORT');
-      addTitle(tree, 'Arbre des causes', '06 · Enchaînement causal');
+      addTitle(tree, 'Arbre des causes', '08 · Enchaînement causal');
       const fallbackGraph = buildInitialGraph(usableFacts, data.harmfulEvent);
       const shownIds = new Set([DAMAGE_ID, ...usableFacts.slice(0, 12).map((fact) => fact.id)]);
       const exportNodes = (graphNodes.length ? graphNodes : fallbackGraph.nodes).filter((node) => shownIds.has(node.id));
@@ -541,16 +590,21 @@ export default function InvestigationWorkshop() {
         }
         const fact = usableFacts.find((item) => item.id === node.id);
         if (!fact) return;
-        const fill = fact.nodeType === 'Fait de base' ? 'DDF0DF' : fact.nodeType === 'Fait permanent' ? 'DCEAF6' : 'FFF2BF';
-        const line = fact.nodeType === 'Fait de base' ? '4D8B55' : fact.nodeType === 'Fait permanent' ? '3672A8' : 'C99B24';
-        tree.addText(short(fact.description, 95), { ...pos, fontSize: 9.5, bold: fact.actionable, color: '243C33', align: 'center', valign: 'middle', fill: { color: fill }, line: { color: line, width: fact.actionable ? 1.7 : 1 }, margin: 0.06, fit: 'shrink' });
+        const fill = 'FFF2BF';
+        const line = 'C99B24';
+        tree.addText(short(fact.description, 95), { ...pos, fontSize: 9.5, bold: false, color: '243C33', align: 'center', valign: 'middle', fill: { color: fill }, line: { color: line, width: 1 }, margin: 0.06, fit: 'shrink' });
       });
-      tree.addText('Variable : situation inhabituelle     Permanent : condition habituelle     Fait de base : levier de prévention', { x: 0.68, y: 6.62, w: 11.9, h: 0.25, fontSize: 8, color: '52655D', align: 'center', margin: 0 });
 
+      const connected = new Set([DAMAGE_ID]);
+      const links = graphEdges.length ? graphEdges : fallbackGraph.edges;
+      for (let i = 0; i < usableFacts.length; i++) {
+        for (const edge of links) if (connected.has(edge.target)) connected.add(edge.source);
+      }
+      const rootCauses = usableFacts.filter(f => connected.has(f.id) && !links.some(e => e.target === f.id));
       const roots = pptx.addSlide('REPORT');
-      addTitle(roots, 'Causes racines à examiner', '07 · Prévention');
+      addTitle(roots, 'Faits en amont à examiner', '08 · Prévention');
       if (!rootCauses.length) {
-        roots.addText('Aucune cause racine marquée comme actionnable. Reprenez l’arbre avec le groupe avant de diffuser le rapport.', { x: 0.7, y: 2, w: 11.8, h: 0.7, fontSize: 19, color: '52655D', margin: 0 });
+        roots.addText('Aucun fait en amont identifié. Reprenez l’arbre avec le groupe avant de diffuser le rapport.', { x: 0.7, y: 2, w: 11.8, h: 0.7, fontSize: 19, color: '52655D', margin: 0 });
       } else {
         rootCauses.slice(0, 6).forEach((fact, index) => {
           roots.addText(`${index + 1}`.padStart(2, '0'), { x: 0.72, y: 1.75 + index * 0.78, w: 0.5, h: 0.3, fontSize: 11, bold: true, color: '176F52', margin: 0 });
@@ -582,40 +636,22 @@ export default function InvestigationWorkshop() {
 
   return (
     <main className="investigation-page">
-      <header className="site-header investigation-site-header">
-        <a className="brand" href="/"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></a>
-        <a className="header-link" href="/ateliers/accident-travail">← Accident de travail</a>
+      <header className="investigation-top">
+        <h1><span>Atelier 08</span> Accident de travail</h1>
+        <button type="button" aria-expanded={videoOpen} onClick={() => setVideoOpen(!videoOpen)}>
+          {videoOpen ? 'Masquer la vidéo' : '▷ Vidéo'}
+        </button>
+        <a href="/ateliers/accident-travail">← Retour</a>
       </header>
-
-      <section className="investigation-hero">
-        <div>
-          <p className="eyebrow">Atelier 08 · Enquête AT/MP</p>
-          <h1>Comprendre les faits,<br />construire l’arbre.</h1>
-          <p>Un parcours ITAMAMI — individu, tâche, matériel, milieu — pour recueillir des faits vérifiables, remonter aux causes et préparer un compte rendu collectif.</p>
-        </div>
-        <aside className="investigation-hero-note">
-          <span>Principe de méthode</span>
-          <strong>On recherche des causes, jamais un coupable.</strong>
-          <p>Les informations restent dans le navigateur. Pour la formation, utilisez de préférence un cas fictif ou anonymisé.</p>
-          <div><button type="button" onClick={loadExample}>Charger le cas d’exemple</button><button type="button" onClick={resetWorkshop}>Recommencer</button></div>
-        </aside>
-      </section>
-
       <nav className="investigation-steps" aria-label="Étapes de l’enquête">
-        {steps.map(([number, title, subtitle], index) => {
-          const itemStep = index + 1;
-          return <button type="button" key={number} className={step === itemStep ? 'active' : step > itemStep ? 'done' : ''} onClick={() => setStep(itemStep)}><span>{step > itemStep ? '✓' : number}</span><small>{subtitle}</small><strong>{title}</strong></button>;
-        })}
-        <p>{savedLabel}</p>
+        {steps.map(([number, title, subtitle], index) => (
+          <button type="button" key={number} title={subtitle}
+            aria-current={step === index + 1 ? 'step' : undefined}
+            onClick={() => goToStep(index + 1)}>{title}</button>
+        ))}
       </nav>
-
       <section className="investigation-workspace">
-        <div className="investigation-stage-heading">
-          <div><p className="eyebrow">Étape {step} sur {TOTAL_STEPS}</p><h2>{steps[step - 1][1]}</h2></div>
-          <span>{completion}/9 repères essentiels renseignés</span>
-        </div>
-
-        {step === 1 && <div className="investigation-stage">
+        {step === 1 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>Événement et cadre de l’enquête</h3>
             <div className="investigation-choice-grid five">
@@ -645,11 +681,9 @@ export default function InvestigationWorkshop() {
             <p className="field-title">Intervention de secours extérieurs</p>
             <CheckGrid options={externalHelpOptions} selected={data.externalHelpKinds} onToggle={(value) => toggleIn('externalHelpKinds', value)} />
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 2 && <div className="investigation-stage">
-          <ItamamiBadge step={step} />
+        {step === 2 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>La personne concernée</h3>
             <div className="investigation-form-grid three">
@@ -690,29 +724,28 @@ export default function InvestigationWorkshop() {
             </ul>}
             <label>Précisions (autres compétences, habilitations)<textarea rows={3} value={data.victimTraining} onChange={(event) => updateData('victimTraining', event.target.value)} /></label>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 3 && <div className="investigation-stage">
-          <ItamamiBadge step={step} />
-          <div className="investigation-method"><strong>Le travail réel</strong><p>La fiche de poste dit ce qui devrait être fait. L’enquête cherche ce qui était fait : avec quelles adaptations, quelles urgences et quels arrangements du quotidien.</p></div>
+        {step === 3 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>Tâche et activité</h3>
+            <p className="panel-copy">La fiche de poste dit ce qui devrait être fait. L’enquête cherche ce qui était fait : avec quelles adaptations, quelles urgences et quels arrangements du quotidien.</p>
             <label>Travail réalisé habituellement lors de la survenue de l’événement<textarea rows={9} value={data.usualTask} onChange={(event) => updateData('usualTask', event.target.value)} placeholder="Objectif, étapes, fréquence, coordination, consignes et écarts possibles…" /></label>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 4 && <div className="investigation-stage">
-          <ItamamiBadge step={step} />
+        {step === 4 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
-            <h3>Matériels, produits et protections</h3>
+            <h3>Matériels et produits</h3>
             <div className="investigation-form-grid two">
               <label>Équipements de travail<textarea rows={3} value={data.equipment} onChange={(event) => updateData('equipment', event.target.value)} /></label>
               <label>Matières<textarea rows={3} value={data.materials} onChange={(event) => updateData('materials', event.target.value)} /></label>
               <label>Produits utilisés<input value={data.products} onChange={(event) => updateData('products', event.target.value)} /></label>
               {data.products && <label>Fiche de données de sécurité (FDS) consultée<select value={data.fdsChecked} onChange={(event) => updateData('fdsChecked', event.target.value)}><option>Oui</option><option>Non</option><option>Non concerné</option></select></label>}
             </div>
+          </div>
+          <div className="investigation-panel">
+            <h3>Protections individuelles et collectives</h3>
             <p className="field-title">Équipements de protection individuelle portés</p>
             <CheckGrid wide options={epiOptions} selected={data.epis} onToggle={(value) => toggleIn('epis', value)} />
             <div className="investigation-form-grid two">
@@ -720,11 +753,9 @@ export default function InvestigationWorkshop() {
               <label>Protections collectives<input value={data.collectiveProtection} onChange={(event) => updateData('collectiveProtection', event.target.value)} placeholder="Garde-corps, capotage, aspiration à la source…" /></label>
             </div>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 5 && <div className="investigation-stage">
-          <ItamamiBadge step={step} />
+        {step === 5 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>Le milieu de travail</h3>
             <div className="investigation-form-grid three">
@@ -750,10 +781,9 @@ export default function InvestigationWorkshop() {
               <label>Motif du déplacement<input value={data.tripReason} onChange={(event) => updateData('tripReason', event.target.value)} /></label>
             </div>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 6 && <div className="investigation-stage">
+        {step === 6 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>Conséquences de l’événement</h3>
             <p className="panel-copy">La gravité qualifie l’atteinte constatée. Elle ne présume ni des causes, ni des responsabilités.</p>
@@ -762,17 +792,19 @@ export default function InvestigationWorkshop() {
               <label>Nombre de jours d’arrêt<input inputMode="numeric" value={data.daysOff} onChange={(event) => updateData('daysOff', event.target.value)} /></label>
               <label>Siège des lésions<input value={data.injuryLocation} onChange={(event) => updateData('injuryLocation', event.target.value)} placeholder="Ex. main droite, dos, œil gauche…" /></label>
             </div>
+          </div>
+          <div className="investigation-panel">
+            <h3>Lésions</h3>
             <p className="field-title">Nature des lésions</p>
             <CheckGrid wide options={injuryOptions} selected={data.injuryTypes} onToggle={(value) => toggleIn('injuryTypes', value)} />
             <label>Précisions sur les lésions<input value={data.injuryNature} onChange={(event) => updateData('injuryNature', event.target.value)} /></label>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
-        {step === 7 && <div className="investigation-stage">
-          <div className="investigation-method"><strong>Un fait, pas un jugement</strong><p>« Il était distrait » est une opinion. « Il tenait le carton à deux mains » est un fait : observable, vérifiable, et discutable collectivement.</p></div>
+        {step === 7 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
             <h3>Reconstitution</h3>
+            <p className="panel-copy">« Il était distrait » est une opinion. « Il tenait le carton à deux mains » est un fait : observable, vérifiable, et discutable collectivement.</p>
             <label>Récit chronologique<textarea rows={9} value={data.narrative} onChange={(event) => updateData('narrative', event.target.value)} placeholder="De la situation normale jusqu’aux conséquences…" /></label>
             <label>Fait ultime<textarea rows={3} value={data.harmfulEvent} onChange={(event) => updateData('harmfulEvent', event.target.value)} placeholder="Dernier fait de l’enchaînement : contact, chute, exposition ou mouvement ayant produit le dommage…" /></label>
           </div>
@@ -783,11 +815,29 @@ export default function InvestigationWorkshop() {
           </div>
 
           <div className="investigation-panel">
-            <div className="panel-heading"><div><h3>Liste des faits établis</h3><p>Ajoutez les faits à rebours du dommage : causes directes d’abord, puis antécédents. La nature du fait sert à proposer une première structure d’arbre à l’étape suivante.</p></div><button type="button" onClick={() => setFacts((current) => [...current, blankFact()])}>+ Ajouter un fait</button></div>
-            <div className="fact-list">{facts.map((fact, index) => <div className="fact-card" key={fact.id}><div className="fact-card-head"><span>Fait {String(index + 1).padStart(2, '0')}</span><button type="button" disabled={facts.length === 1} onClick={() => removeFact(fact.id)}>Retirer</button></div><label>Description factuelle<textarea rows={3} value={fact.description} onChange={(event) => updateFact(fact.id, 'description', event.target.value)} /></label><div className="investigation-form-grid three"><label>Nature<select value={fact.nature} onChange={(event) => updateFact(fact.id, 'nature', event.target.value as CauseNature)}><option>Humaine</option><option>Organisationnelle</option><option>Technique</option></select></label><label>Statut dans l’arbre<select value={fact.nodeType} onChange={(event) => updateFact(fact.id, 'nodeType', event.target.value as NodeType)}><option>Fait variable</option><option>Fait permanent</option><option>Fait de base</option></select></label><label className="fact-action"><input type="checkbox" checked={fact.actionable} onChange={(event) => updateFact(fact.id, 'actionable', event.target.checked)} />Levier de prévention actionnable</label></div></div>)}</div>
+            <h3>Liste des faits établis</h3>
+            <table className="enquete-facts" aria-label="Liste des faits établis">
+              <thead><tr><th>N°</th><th>Description factuelle</th><th>Nature</th><th aria-label="Actions" /></tr></thead>
+              <tbody>{facts.map((fact, index) => (
+                <tr key={fact.id}>
+                  <th scope="row">Fait {index + 1}</th>
+                  <td><textarea id={`description-${fact.id}`} rows={2} aria-label={`Description factuelle du fait ${index + 1}`}
+                    value={fact.description} onChange={event => updateFact(fact.id, 'description', event.target.value)} /></td>
+                  <td><select aria-label={`Nature du fait ${index + 1}`} value={fact.nature}
+                    onChange={event => updateFact(fact.id, 'nature', event.target.value as CauseNature)}>
+                    <option>Humaine</option><option>Organisationnelle</option><option>Technique</option>
+                  </select></td>
+                  <td><button type="button" disabled={facts.length === 1} aria-label={`Retirer le fait ${index + 1}`} onClick={() => removeFact(fact.id)}>Retirer</button></td>
+                </tr>
+              ))}</tbody>
+            </table>
+            <button type="button" className="button add-enquete-fact" onClick={() => {
+              const fact = blankFact();
+              setFacts(current => [...current, fact]);
+              requestAnimationFrame(() => document.getElementById(`description-${fact.id}`)?.focus());
+            }}>+ Ajouter un fait</button>
           </div>
-          <StageActions step={step} setStep={setStep} />
-        </div>}
+        </CardDeck>}
 
         {step === 8 && <div className="investigation-stage">
           <div className="tree-instructions"><div><strong>Construisez l’arbre en plein écran</strong><p>Déplacez chaque fait sur la gauche. Tirez depuis le point droit d’une cause vers le point gauche du fait qu’elle explique. Sélectionnez une liaison pour la supprimer ou déplacez son extrémité pour la reconnecter.</p></div><span>{usableFacts.length} fait(s) · {graphEdges.length} liaison(s)</span></div>
@@ -797,25 +847,64 @@ export default function InvestigationWorkshop() {
           </div>
           <CauseGraphEditor nodes={graphNodes} edges={graphEdges} setNodes={setGraphNodes} setEdges={setGraphEdges} facts={usableFacts} ultimateLabel={data.harmfulEvent} />
           <div className="report-action-panel investigation-report-panel"><div><p className="eyebrow">Rapport de séance</p><h3>Votre enquête au format PowerPoint</h3><p>Le fichier reprend la méthode, le cadrage, l’individu et ses formations, le travail réel, le récit, les faits, l’arbre des causes, les causes racines et les suites à donner. Tous les éléments restent modifiables dans PowerPoint.</p></div><button className="button" type="button" disabled={isExporting} onClick={downloadPowerPoint}>{isExporting ? 'Préparation du fichier…' : 'Télécharger le rapport .pptx'}</button></div>
-          <StageActions step={step} setStep={setStep} />
+          <StageActions step={step} setStep={goToStep} />
         </div>}
+        <div className="investigation-tools">
+          <span>{savedLabel}</span>
+          <button type="button" onClick={loadExample}>Charger le cas d’exemple</button>
+          <button type="button" onClick={resetWorkshop}>Recommencer</button>
+        </div>
       </section>
-      <InvestigationVideo />
+      {videoOpen && <InvestigationVideo />}
     </main>
   );
 }
 
-function StageActions({ step, setStep }: { step: number; setStep: (step: number) => void }) {
-  return <div className="investigation-stage-actions"><button type="button" className="text-button" disabled={step === 1} onClick={() => setStep(Math.max(1, step - 1))}>← Étape précédente</button>{step < TOTAL_STEPS && <button type="button" className="button" onClick={() => setStep(Math.min(TOTAL_STEPS, step + 1))}>Continuer</button>}</div>;
+function CardDeck({ step, go, children }: { step: number; go: (n: number) => void; children: ReactNode }) {
+  const cards = Children.toArray(children);
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const touch = useRef<{x: number; y: number} | null>(null);
+  const last = index === cards.length - 1;
+  function move(delta: number) {
+    const next = index + delta;
+    if (next < 0 || next >= cards.length) return;
+    setDirection(delta);
+    setIndex(next);
+    window.scrollTo({top: 0, behavior: 'instant'});
+  }
+  return <div className="investigation-stage enquete-deck">
+    <div key={index} className="enquete-viewport" onTouchStart={event => {
+      const point = event.touches[0];
+      touch.current = event.touches.length === 1 && !(event.target as Element).closest('input, textarea, select, button')
+        ? {x: point.clientX, y: point.clientY} : null;
+    }} onTouchCancel={() => { touch.current = null; }} onTouchEnd={event => {
+      if (!touch.current) return;
+      const point = event.changedTouches[0];
+      const dx = point.clientX - touch.current.x;
+      const dy = point.clientY - touch.current.y;
+      touch.current = null;
+      if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 1.6)) move(dx < 0 ? 1 : -1);
+    }}>
+      {cards.length > 1 && <div className="enquete-controls">
+        <button aria-label="Carte précédente" disabled={!index} onClick={() => move(-1)}>←</button>
+        <span aria-live="polite">{index + 1} / {cards.length}</span>
+        <button aria-label="Carte suivante" disabled={last} onClick={() => move(1)}>→</button>
+      </div>}
+      <div className={direction < 0 ? 'enquete-slide back' : 'enquete-slide'}>{cards[index]}</div>
+    </div>
+    <div className="investigation-stage-actions">
+      <button type="button" className="text-button" disabled={!index && step === 1}
+        onClick={() => index ? move(-1) : go(step - 1)}>← {index ? 'Carte précédente' : 'Étape précédente'}</button>
+      <button type="button" className="button" onClick={() => last ? go(step + 1) : move(1)}>
+        {last ? 'Continuer' : 'Carte suivante →'}
+      </button>
+    </div>
+  </div>;
 }
 
-function ItamamiBadge({ step }: { step: number }) {
-  return <div className="itamami-badge">
-    {itamamiLetters.map((letter) => <span key={letter.code} className={letter.step === step ? 'active' : ''}>
-      <strong>{letter.code}</strong>
-      <small>{letter.label}</small>
-    </span>)}
-  </div>;
+function StageActions({ step, setStep }: { step: number; setStep: (step: number) => void }) {
+  return <div className="investigation-stage-actions"><button type="button" className="text-button" disabled={step === 1} onClick={() => setStep(Math.max(1, step - 1))}>← Étape précédente</button>{step < TOTAL_STEPS && <button type="button" className="button" onClick={() => setStep(Math.min(TOTAL_STEPS, step + 1))}>Continuer</button>}</div>;
 }
 
 function CheckGrid({ options, selected, onToggle, wide }: { options: string[]; selected: string[]; onToggle: (value: string) => void; wide?: boolean }) {
@@ -829,16 +918,14 @@ function CheckGrid({ options, selected, onToggle, wide }: { options: string[]; s
 function CauseFactNode({ id, data, selected }: NodeProps<CauseFlowNode>) {
   const className = [
     'cause-flow-node',
-    data.ultimate ? 'ultimate' : data.nodeType?.toLowerCase().replaceAll(' ', '-'),
-    data.actionable ? 'actionable' : '',
+    data.ultimate ? 'ultimate' : '',
     selected ? 'selected' : '',
   ].filter(Boolean).join(' ');
 
   return <div className={className} data-testid={`cause-node-${id}`}>
     <Handle type="target" position={Position.Left} id="target" className="cause-flow-handle target" title="Relier une cause à ce fait" />
-    <small>{data.ultimate ? 'Fait ultime' : `${data.nature} · ${data.nodeType}`}</small>
+    <small>{data.ultimate ? 'Fait ultime' : data.nature}</small>
     <strong>{data.label}</strong>
-    {data.actionable && <span>Levier de prévention</span>}
     {!data.ultimate && <Handle type="source" position={Position.Right} id="source" className="cause-flow-handle source" title="Créer ou déplacer une liaison" />}
   </div>;
 }
