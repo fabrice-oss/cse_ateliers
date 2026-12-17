@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import WorkshopHeader from '../../workshop-header';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { scenes, lines } from './scenes';
@@ -69,8 +69,7 @@ export default function Chasse() {
   }
 
   if (intro) return <main className={introStyle.page}>
-    <header className={introStyle.bar}><Link href="/#ateliers">← Retour aux ateliers</Link></header>
-    <section className={introStyle.hero}><p>Atelier n°4 · 5 images</p><h1>Chasse aux risques</h1></section>
+    <WorkshopHeader number={4} />
     <section className={introStyle.intro}>
       <video controls playsInline preload="auto" aria-label="Présentation de l’atelier 4"
         src="/ateliers/chasse-aux-risques/introduction.mp4"
@@ -85,12 +84,7 @@ export default function Chasse() {
 
   const picture = <Image key={scene.id} src={scene.src} alt={scene.name} width={1448} height={1086} priority unoptimized />;
   return <main className={s.page}>
-    <header>
-      <Link href="/#ateliers">← Ateliers</Link>
-      <h1>Chasse aux risques</h1>
-      <button onClick={() => { setIntro(true); window.scrollTo(0, 0); }}>Revoir la vidéo</button>
-      <strong>Image {index + 1} sur {scenes.length}</strong>
-    </header>
+    <WorkshopHeader number={4} replay={() => { setIntro(true); window.scrollTo(0, 0); }} detail={'Image ' + (index + 1) + ' sur ' + scenes.length} />
     <section className={s.workspace}>
       <div className={s.heading}>
         <h2 aria-live="polite">{scene.name}</h2>

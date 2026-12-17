@@ -1,6 +1,42 @@
-.title { margin:64px 0 20px; font:32px Georgia,serif }
 .locked { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px }
 .locked article { display:flex; gap:14px; align-items:center; padding:18px; border:1px solid var(--line); border-radius:8px; background:#f1f4f1; color:#52665d }
 .locked span { font:22px Georgia,serif }
 .locked h3 { font-size:14px; font-weight:bold }
 .locked small { display:flex; align-items:center; gap:5px; margin-left:auto; font-size:12px }
+.home { min-height:calc(100dvh - 152px) }
+.mast { height:72px; padding:0 5%; display:flex; justify-content:space-between; align-items:center; background:#0b0b0b; color:white; gap:12px }
+.mast div { display:flex; gap:13px; align-items:center; font-weight:bold; font-size:18px }
+.mast div span { background:var(--lime); color:var(--ink) }
+.mast > span { font:20px Georgia,serif }
+.library { width:min(90%,1250px); margin:auto; padding:30px 0 28px; scroll-margin-top:72px }
+.kicker { font:bold 11px Arial,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--green) }
+.library h1 { font:clamp(32px,3.6vw,48px)/1.05 Georgia,serif; margin:8px 0 22px; letter-spacing:-.03em }
+.cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+.cards a { min-height:220px; padding:20px 24px 14px; gap:10px; display:grid; grid-template-rows:auto 1fr auto }
+.cards a::after { width:164px; height:164px; right:-46px; top:-72px }
+.cards a:hover { transform:translateY(-2px) }
+.cards a :global(.workshop-card-top) { justify-content:flex-start; gap:10px }
+.cards a :global(.workshop-number) { font-size:29px; line-height:1 }
+.cards a :global(.workshop-type) { background:none; padding:0 }
+.cards a :global(.workshop-card-body) { align-self:start }
+.cards a h3 { font-size:clamp(24px,2vw,31px); margin-bottom:7px; text-wrap:balance }
+.cards a p { font-size:14px; line-height:1.4; max-width:95% }
+.cards a :global(.workshop-card-footer) { padding-top:8px; line-height:1.2 }
+.cards a strong { font-size:21px }
+.others { margin-top:20px; border-top:1px solid var(--line) }
+.others summary { cursor:pointer; display:flex; gap:14px; align-items:center; font-weight:bold; padding:18px 0 8px; list-style:none }
+.others summary::-webkit-details-marker { display:none }
+.others summary span { color:var(--muted); font-size:13px; font-weight:400 }
+.others summary::after { content:''; width:9px; height:9px; margin-left:auto; margin-right:4px; border-bottom:2px solid; border-right:2px solid; transform:rotate(45deg) }
+.others[open] summary::after { transform:rotate(225deg) }
+.others[open] summary { padding-bottom:20px }
+@media(max-width:740px){
+  .mast { height:60px; padding:0 4% }
+  .mast div { font-size:14px; gap:7px }
+  .mast > span { font-size:15px }
+  .cards { grid-template-columns:1fr; gap:12px }
+  .cards a { min-height:0; padding:16px; gap:8px }
+  .cards a::after { width:120px; height:120px }
+  .library { width:92%; padding-top:22px }
+  .library h1 { margin-bottom:16px }
+}

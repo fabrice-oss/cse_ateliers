@@ -1,5 +1,3 @@
-/* eslint-disable @next/next/no-html-link-for-pages */
-
 import { availableWorkshops } from '../lib/workshop-access';
 import styles from './catalogue.module.css';
 
@@ -52,7 +50,7 @@ const workshops = [
   {
     number: '06',
     type: 'Atelier n°6',
-    title: 'Un DUERP « sans changement » à l’heure du véhicule électrique',
+    title: 'Un DUERP « sans changement » à l’heure du véhicule électrique',
     description: 'Examinez le DUERP et le projet de PAPRIPACT 2027 pour préparer l’avis du CSE du 14 octobre.',
     meta: '60 min · Groupes de 3 ou 4 · Vidéo',
     href: '/ateliers/duerp-2027',
@@ -188,38 +186,20 @@ const workshops = [
 
 export default function Home() {
   return (
-    <main id="top">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Les ateliers du CSE, accueil">
-          <span className="brand-mark">CSE</span>
-          <span>Les ateliers du CSE</span>
-        </a>
-        <a className="header-link" href="#ateliers">Voir les ateliers</a>
+    <main id="top" className={styles.home}>
+      <header className={styles.mast}>
+        <div><span className="brand-mark">CSE</span>Les ateliers du CSE</div>
+        <span>Fabrice Avrila</span>
       </header>
-
-      <section className="home-hero">
-        <div>
-          <p className="eyebrow">Formation CSE · Ressources pratiques</p>
-          <h1>Apprendre en faisant,<br />atelier après atelier.</h1>
-        </div>
-        <p className="home-intro">Des activités simples à ouvrir pendant vos formations pour faire réfléchir, débattre et produire les élus du CSE.</p>
-      </section>
-
-      <section className="workshop-library" id="ateliers">
-        <div className="library-heading">
-          <div>
-            <p className="eyebrow">La bibliothèque</p>
-            <h2>Choisissez un atelier</h2>
-          </div>
-          <p>Les ateliers 4, 5, 6 et 7 sont ouverts pour cette session.</p>
-        </div>
-
-        <div className="workshop-cards four-cards">
+      <section className={styles.library} id="ateliers">
+        <p className={styles.kicker}>Votre session de formation</p>
+        <h1>Choisissez un atelier</h1>
+        <div className={styles.cards}>
           {workshops.filter(w => availableWorkshops.has(w.href)).map((workshop) => (
             <a className={`workshop-card ${workshop.accent}`} href={workshop.href} key={workshop.number}>
               <div className="workshop-card-top">
+                <span className="workshop-type">Atelier</span>
                 <span className="workshop-number">{workshop.number}</span>
-                <span className="workshop-type">{workshop.type}</span>
               </div>
               <div className="workshop-card-body">
                 <h3>{workshop.title}</h3>
@@ -232,28 +212,24 @@ export default function Home() {
             </a>
           ))}
         </div>
-        <h2 className={styles.title}>Autres ateliers</h2>
-        <div className={styles.locked}>
-          {workshops.filter(w => !availableWorkshops.has(w.href)).map(w => (
-            <article key={w.number}>
-              <span>{w.number}</span>
-              <h3>{w.title}</h3>
-              <small>
-                <svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4 8V5a4 4 0 0 1 8 0v3M8 11v3"/>
-                </svg>
-                Verrouillé
-              </small>
-            </article>
-          ))}
-        </div>
+        <details className={styles.others}>
+          <summary>Autres ateliers <span>Verrouillés</span></summary>
+          <div className={styles.locked}>
+            {workshops.filter(w => !availableWorkshops.has(w.href)).map(w => (
+              <article key={w.number}>
+                <span>{w.number}</span>
+                <h3>{w.title}</h3>
+                <small>
+                  <svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4 8V5a4 4 0 0 1 8 0v3M8 11v3"/>
+                  </svg>
+                  Verrouillé
+                </small>
+              </article>
+            ))}
+          </div>
+        </details>
       </section>
-
-      <footer className="footer">
-        <div className="brand"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></div>
-        <p>Un outil pédagogique simple pour apprendre en faisant.</p>
-        <a href="#top">Retour en haut ↑</a>
-      </footer>
     </main>
   );
 }

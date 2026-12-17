@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import WorkshopHeader from '../../workshop-header';
 import { useRef, useState } from 'react';
 import { contexte, documents, questions } from './dossier';
 import s from './atelier.module.css';
@@ -47,14 +47,7 @@ export default function Atelier() {
   }
 
   return <main className={s.page}>
-    <header className={s.bar}>
-      <Link href="/#ateliers">← Retour aux ateliers</Link>
-      {!intro && <button onClick={() => { setIntro(true); window.scrollTo(0, 0); }}>Revoir la vidéo</button>}
-    </header>
-    <section className={s.hero}>
-      <p>Atelier n°6 · 60 min · Groupes de 3 ou 4</p>
-      <h1>Un DUERP « sans changement » à l’heure du véhicule électrique</h1>
-    </section>
+    <WorkshopHeader number={6} replay={intro ? undefined : () => { setIntro(true); window.scrollTo(0, 0); }} detail={intro ? "60 min · Groupes de 3 ou 4" : undefined} />
     {intro ? <section className={s.intro}>
       <video aria-label="Présentation de l’atelier 6" controls playsInline preload="auto"
         ref={video => { if (video) checkPlayback({ currentTarget: video }); }}

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import WorkshopHeader from '../../workshop-header';
 import { useEffect, useRef, useState } from 'react';
 import { identity, sections, columns, dates, scales, levels, rows, rating, type Answers } from './grille';
 import introStyle from '../duerp-2027/atelier.module.css';
@@ -76,8 +76,7 @@ export default function Analyse() {
   }
 
   if (intro) return <main className={introStyle.page}>
-    <header className={introStyle.bar}><Link href="/#ateliers">← Retour aux ateliers</Link></header>
-    <section className={introStyle.hero}><p>Atelier n°5 · Méthode ITAMAMI</p><h1>Les situations de travail</h1></section>
+    <WorkshopHeader number={5} />
     <section className={introStyle.intro}>
       <video controls playsInline preload="auto" aria-label="Présentation de l’atelier 5"
         src="/ateliers/situations-de-travail.mp4" onTimeUpdate={e => checkPlayback(e.currentTarget)}
@@ -91,8 +90,7 @@ export default function Analyse() {
   </main>;
 
   return <main className={s.page}>
-    <header><Link href="/#ateliers">← Retour aux ateliers</Link><button onClick={() => { setIntro(true); window.scrollTo(0, 0); }}>Revoir la vidéo</button></header>
-    <div className={s.hero}><p>Atelier n°5 · Méthode ITAMAMI</p><h1>Les situations de travail</h1></div>
+    <WorkshopHeader number={5} replay={() => { setIntro(true); window.scrollTo(0, 0); }} />
     <nav>{tabs.map((label,i) => <button key={label} aria-pressed={analysis === Boolean(i)} onClick={() => switchTab(Boolean(i))}>{label}</button>)}</nav>
     <article>
       <p role="status">{offline ? 'Stockage indisponible. Téléchargez votre rapport avant de quitter la page.' : 'Sauvegarde automatique dans ce navigateur.'} Une grille par métier. Ne saisissez ni nom de salarié ni détail médical personnel.</p>

@@ -1,7 +1,4 @@
-.page { background:#f3f6f3; min-height:100dvh; padding-bottom:22px }
-.page header { padding:14px 4%; background:var(--green-dark); color:white; display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:14px }
-.page header strong { color:var(--lime); font-variant-numeric:tabular-nums }
-.page h1 { font:clamp(21px,2.3vw,32px) Georgia,serif }
+.page { background:#f3f6f3; min-height:calc(100dvh - 152px); padding-bottom:22px }
 .page button { cursor:pointer }
 .workspace,.nav { width:min(95%,1480px); margin:20px auto 0; display:grid; gap:clamp(16px,2vw,32px) }
 .workspace { grid-template-columns:minmax(0,2.25fr) minmax(325px,1fr); align-items:start; row-gap:0 }
@@ -41,12 +38,9 @@
   .workspace { grid-template-columns:1fr }
   .visual { position:static; margin-bottom:16px }
 
-  .page header { font-size:12px; gap:5px; padding:14px 2.5% }
-  .page h1 { font-size:clamp(16px,4.6vw,24px) }
   .resources a { font-size:12px; padding:10px 7px }
   .list input { min-height:42px }
   .nav { flex-wrap:wrap; gap:10px }
   .nav div { order:-1; width:100%; justify-content:center }
   .nav > button { font-size:13px; padding:13px 8px }
 }
-.page header { flex-wrap:wrap }
