@@ -1,0 +1,6 @@
+.title { margin:64px 0 20px; font:32px Georgia,serif }
+.locked { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px }
+.locked article { display:flex; gap:14px; align-items:center; padding:18px; border:1px solid var(--line); border-radius:8px; background:#f1f4f1; color:#52665d }
+.locked span { font:22px Georgia,serif }
+.locked h3 { font-size:14px; font-weight:bold }
+.locked small { display:flex; align-items:center; gap:5px; margin-left:auto; font-size:12px }

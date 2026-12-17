@@ -1,5 +1,8 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
+import { availableWorkshops } from '../lib/workshop-access';
+import styles from './catalogue.module.css';
+
 const workshops = [
   {
     number: '01',
@@ -157,11 +160,20 @@ const workshops = [
   {
     number: '18',
     type: 'Étude de cas · Atelier n°4',
-    title: 'Inspection à l’atelier après-vente',
+    title: 'Inspection CSE',
     description: 'Préparez la visite de la concession de Lescar, examinez huit situations et consignez vos observations dans la grille du CSE.',
     meta: '60 min · Groupes de 3 ou 4 · Vidéo',
     href: '/ateliers/inspection-apres-vente',
     accent: 'inspection',
+  },
+  {
+    number: '19',
+    type: 'Observation · Automobile',
+    title: 'Chasse aux risques',
+    description: 'Explorez cinq scènes de la concession et nommez les risques repérés à l’aide des ressources de l’INRS.',
+    meta: '5 images · 15 réponses par image',
+    href: '/ateliers/chasse-aux-risques',
+    accent: 'lime',
   },
 ];
 
@@ -190,11 +202,11 @@ export default function Home() {
             <p className="eyebrow">La bibliothèque</p>
             <h2>Choisissez un atelier</h2>
           </div>
-          <p>Chaque carte ouvre directement l’activité. De nouveaux ateliers pourront être ajoutés ici au fil de vos formations.</p>
+          <p>Les ateliers 16, 18 et 19 sont ouverts pour cette session.</p>
         </div>
 
         <div className="workshop-cards seven-cards">
-          {workshops.map((workshop) => (
+          {workshops.filter(w => availableWorkshops.has(w.href)).map((workshop) => (
             <a className={`workshop-card ${workshop.accent}`} href={workshop.href} key={workshop.number}>
               <div className="workshop-card-top">
                 <span className="workshop-number">{workshop.number}</span>
@@ -209,6 +221,21 @@ export default function Home() {
                 <strong aria-hidden="true">→</strong>
               </div>
             </a>
+          ))}
+        </div>
+        <h2 className={styles.title}>Autres ateliers</h2>
+        <div className={styles.locked}>
+          {workshops.filter(w => !availableWorkshops.has(w.href)).map(w => (
+            <article key={w.number}>
+              <span>{w.number}</span>
+              <h3>{w.title}</h3>
+              <small>
+                <svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4 8V5a4 4 0 0 1 8 0v3M8 11v3"/>
+                </svg>
+                Verrouillé
+              </small>
+            </article>
           ))}
         </div>
       </section>
