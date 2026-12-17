@@ -4,4 +4,5 @@ export const availableWorkshops = new Set([
   '/ateliers/duerp-2027',
   '/ateliers/inspection-apres-vente',
   '/ateliers/chasse-aux-risques',
+  '/ateliers/accident-travail',
 ]);

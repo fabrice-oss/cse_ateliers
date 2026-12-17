@@ -6,7 +6,9 @@ export function proxy(request: NextRequest) {
   if (path.startsWith('/api/')) {
     return NextResponse.json({error: 'Activité verrouillée'}, {status: 403});
   }
-  if (availableWorkshops.has(path) || path === '/ateliers/situations-de-travail.mp4'
+  const accidentPath = availableWorkshops.has('/ateliers/accident-travail')
+    && (path === '/ateliers/accident-travail/arbre-des-causes' || path === '/ateliers/enquete');
+  if (accidentPath || availableWorkshops.has(path) || path === '/ateliers/situations-de-travail.mp4'
     || path === '/ateliers/inspection-apres-vente.mp4'
     || path === '/ateliers/duerp-2027.mp4' || path.startsWith('/ateliers/chasse-aux-risques/')) {
     return NextResponse.next();

@@ -589,7 +589,7 @@ export default function InvestigationWorkshop() {
 
       <section className="investigation-hero">
         <div>
-          <p className="eyebrow">Atelier 07 · Enquête AT/MP</p>
+          <p className="eyebrow">Atelier 08 · Enquête AT/MP</p>
           <h1>Comprendre les faits,<br />construire l’arbre.</h1>
           <p>Un parcours ITAMAMI — individu, tâche, matériel, milieu — pour recueillir des faits vérifiables, remonter aux causes et préparer un compte rendu collectif.</p>
         </div>
