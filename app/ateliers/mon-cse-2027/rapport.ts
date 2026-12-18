@@ -14,7 +14,7 @@ import {
   source,
   topics,
 } from './programme';
-export function pdf(p: Plan, mode: string) {
+export function pdf(p: Plan) {
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
@@ -85,7 +85,7 @@ export function pdf(p: Plan, mode: string) {
   const items = sorted(p);
   header('Programme annuel du CSE');
   row(['Entreprise', p.company || 'Nom non renseigné']);
-  row(['Profil', sizes[p.size] + ' • ' + mode]);
+  row(['Profil', sizes[p.size]]);
   row(['CSSCT', p.commission]);
   if (p.size)
     row([

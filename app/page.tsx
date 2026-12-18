@@ -79,7 +79,7 @@ const workshops = [
     type: 'Programme annuel',
     title: 'Mon CSE en action 2027',
     description: 'Construisez votre calendrier, vérifiez vos choix et présentez votre programme annuel au CSE.',
-    meta: 'Apprentissage ou évaluation finale · PDF',
+    meta: 'Calendrier annuel · Rapport PDF',
     href: '/ateliers/mon-cse-2027',
     accent: 'lime',
   },

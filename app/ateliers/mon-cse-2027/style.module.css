@@ -113,6 +113,7 @@
   letter-spacing: 0.055em;
 }
 .hero {
+  margin-bottom: 18px;
   background: #103e34;
   color: white;
   border-radius: 18px;
@@ -134,15 +135,13 @@
 .hero svg {
   flex: none;
 }
-.wrap section,
-.modes button {
+.wrap section {
   background: white;
   border-radius: 15px;
   border: 1px solid #d7e1da;
   padding: 24px;
   min-width: 0;
 }
-.modes,
 .three,
 .grid,
 .stats,
@@ -166,7 +165,6 @@
 .grid:last-of-type label:last-child:nth-child(7) {
   grid-column: 1/-1;
 }
-.modes button,
 .three button {
   padding: 17px 22px;
   text-align: left;
@@ -174,14 +172,6 @@
   padding-right: 42px;
   font-size: 17px;
 }
-.modes span {
-  display: block;
-  font-size: 14px;
-  font-weight: 400;
-  color: #455f55;
-  margin-top: 4px;
-}
-.modes button:after,
 .three button:after {
   content: '';
   position: absolute;
@@ -192,7 +182,6 @@
   border-radius: 50%;
   border: 1px solid #98b4a6;
 }
-.page .modes [aria-pressed='true']:after,
 .page .three [aria-pressed='true']:after {
   background: #16684e;
   border: 4px solid white;
@@ -411,13 +400,11 @@
   }
   .grid,
   .three,
-  .modes,
   .cards,
   .check {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
-  .modes button,
   .three button {
     padding: 12px 40px 12px 15px;
   }

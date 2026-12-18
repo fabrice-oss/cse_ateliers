@@ -68,7 +68,6 @@ export type Plan = {
   years: string[];
   items: Entry[];
   calendarReady: boolean;
-  revealed: boolean;
   checked: boolean;
 };
 export const fresh = (): Plan => ({
@@ -82,7 +81,6 @@ export const fresh = (): Plan => ({
   years: ['', '', ''],
   items: [],
   calendarReady: false,
-  revealed: false,
   checked: false,
 });
 export const ordinary = (p: Plan) => p.size === 0 || p.agreement === 'Non';

@@ -31,7 +31,6 @@ const tabs = [
   'Vérification',
   'Mon rapport',
 ];
-const modes = ['Apprentissage', 'Évaluation finale'];
 const choices = ['À vérifier', 'Oui', 'Non'];
 const key = 'tatwin.programme2027.';
 const stamp = () => crypto.randomUUID();
@@ -49,7 +48,6 @@ export default function Programme() {
   const [intro, showIntro] = useState(true);
   const [watched, setWatched] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [mode, setMode] = useState(0);
   const [p, set] = useState<Plan>(fresh);
   const [offline, warn] = useState(false);
   const [tab, select] = useState(0);
@@ -62,28 +60,30 @@ export default function Programme() {
   const [busy, wait] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const drag = useRef('');
-  function restore(n: number) {
-    try {
-      const value = localStorage.getItem(key + n);
-      set(value ? { ...fresh(), ...JSON.parse(value) } : fresh());
-      localStorage.setItem(key + 'mode', String(n));
-      warn(false);
-    } catch {
-      set(fresh());
-      warn(true);
-    }
-    setMode(n);
-    select(0);
-    choose(null);
-    filter(-2);
-    query('');
-    showEvents(false);
-  }
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
         setWatched(sessionStorage.getItem(key + 'watched') === '1');
-        restore(localStorage.getItem(key + 'mode') === '1' ? 1 : 0);
+      } catch {
+        /* La vidéo reste accessible. */
+      }
+      try {
+        const draft = localStorage.getItem(key + 'draft');
+        if (draft) {
+          set({ ...fresh(), ...JSON.parse(draft) });
+        } else {
+          // Reprendre le dernier parcours utilisé sans fusionner ni effacer les anciennes saisies.
+          const last = localStorage.getItem(key + 'mode') === '1' ? 1 : 0;
+          for (const index of [last, 1 - last]) {
+            const saved = localStorage.getItem(key + index);
+            if (!saved) continue;
+            const plan = JSON.parse(saved);
+            if (plan.size < 0 && !plan.items?.length) continue;
+            delete plan.revealed;
+            set({ ...fresh(), ...plan });
+            break;
+          }
+        }
       } catch {
         warn(true);
       }
@@ -94,13 +94,12 @@ export default function Programme() {
     const next = { ...p, ...change };
     if (JSON.stringify(next) === JSON.stringify(p)) return;
     if (!('calendarReady' in change) && !('checked' in change)) {
-      next.revealed = p.revealed || p.checked;
       next.checked = false;
       next.calendarReady = false;
     }
     set(next);
     try {
-      localStorage.setItem(key + mode, JSON.stringify(next));
+      localStorage.setItem(key + 'draft', JSON.stringify(next));
       warn(false);
     } catch {
       warn(true);
@@ -109,7 +108,6 @@ export default function Programme() {
   const cards = library(p),
     items = sorted(p),
     checks = review(p);
-  const guided = mode === 0 || p.checked || p.revealed;
   const unlocked = lastOpenTab(p);
   const pending = checks.filter((c) => c.status !== 0);
   function go(i: number) {
@@ -201,7 +199,7 @@ export default function Programme() {
     );
   }
   function run() {
-    update({ checked: true, revealed: true });
+    update({ checked: true });
     go(3);
   }
   const visible = cards.filter(
@@ -271,11 +269,7 @@ export default function Programme() {
     );
   return (
     <main className={s.page}>
-      <WorkshopHeader
-        number={9}
-        detail={modes[mode]}
-        replay={() => toggleIntro(true)}
-      />
+      <WorkshopHeader number={9} replay={() => toggleIntro(true)} />
       <nav>
         {tabs.map((t, i) => (
           <button
@@ -303,8 +297,8 @@ export default function Programme() {
                 <small>PROGRAMME ANNUEL / 2027</small>
                 <h1>Votre CSE, votre programme</h1>
                 <p>
-                  Choisissez votre parcours, puis définissez le cadre de votre
-                  entreprise.
+                  Précisez l’effectif et les accords de votre entreprise pour
+                  préparer votre calendrier.
                 </p>
               </div>
               <svg viewBox="0 0 220 130" aria-hidden="true" width="210">
@@ -359,22 +353,6 @@ export default function Programme() {
                   fill="none"
                 />
               </svg>
-            </div>
-            <div className={s.modes}>
-              {modes.map((t, i) => (
-                <button
-                  key={t}
-                  aria-pressed={mode === i}
-                  onClick={() => restore(i)}
-                >
-                  <b>{t}</b>
-                  <span>
-                    {i
-                      ? 'Construisez sans indices. Les règles se dévoilent au premier contrôle.'
-                      : 'Consultez les repères et les fiches pratiques à chaque étape.'}
-                  </span>
-                </button>
-              ))}
             </div>
             <section>
               <h2>Quel est l’effectif de votre entreprise ?</h2>
@@ -442,7 +420,7 @@ export default function Programme() {
                         Réunions annuelles prévues
                         <input
                           type="number"
-                          min={guided ? 6 : 1}
+                          min={6}
                           step="1"
                           placeholder="À préciser"
                           value={p.meetings}
@@ -456,9 +434,8 @@ export default function Programme() {
                       {p.meetings &&
                         (+p.meetings < 6 || !Number.isInteger(+p.meetings)) && (
                           <p role="alert">
-                            {guided
-                              ? 'Le nombre prévu par accord doit être un entier au moins égal à six.'
-                              : 'Vérifiez la valeur indiquée dans votre accord.'}
+                            Le nombre prévu par accord doit être un entier au
+                            moins égal à six.
                           </p>
                         )}
                     </>
@@ -512,24 +489,20 @@ export default function Programme() {
                       ))}
                     </>
                   )}
-                  {guided && (
-                    <>
-                      <h2>Votre cadre de programmation</h2>
-                      <div className={s.stats}>
-                        {frame(p).map(([k, v]) => (
-                          <div key={k}>
-                            <small>{k}</small>
-                            <strong>{v}</strong>
-                          </div>
-                        ))}
+                  <h2>Votre cadre de programmation</h2>
+                  <div className={s.stats}>
+                    {frame(p).map(([k, v]) => (
+                      <div key={k}>
+                        <small>{k}</small>
+                        <strong>{v}</strong>
                       </div>
-                      <p>
-                        Repères du régime général à confirmer selon vos accords,
-                        les seuils applicables et les textes en vigueur en 2027.{' '}
-                        <Reference code={p.size ? 'L2315-28' : 'L2315-21'} />
-                      </p>
-                    </>
-                  )}
+                    ))}
+                  </div>
+                  <p>
+                    Repères du régime général à confirmer selon vos accords, les
+                    seuils applicables et les textes en vigueur en 2027.{' '}
+                    <Reference code={p.size ? 'L2315-28' : 'L2315-21'} />
+                  </p>
                   <div className={s.bar}>
                     <button
                       className={s.primary}
@@ -609,14 +582,12 @@ export default function Programme() {
                   >
                     <small>{categories[c.cat] || 'Sur mesure'}</small>
                     <h3>{c.name}</h3>
-                    {guided && (
-                      <details>
-                        <summary>Fiche pratique</summary>
-                        <b>{c.rule}</b>
-                        <p>{c.how}</p>
-                        <Reference code={c.ref} />
-                      </details>
-                    )}
+                    <details>
+                      <summary>Fiche pratique</summary>
+                      <b>{c.rule}</b>
+                      <p>{c.how}</p>
+                      <Reference code={c.ref} />
+                    </details>
                     <button onClick={() => create(c)}>
                       ＋ {events ? 'Préparer' : 'Ajouter au calendrier'}
                     </button>
@@ -694,9 +665,8 @@ export default function Programme() {
               <section>
                 <h2>{current.length} activité(s) sur le calendrier</h2>
                 <p>
-                  Le premier contrôle révèle les repères de votre profil. Vous
-                  pourrez ensuite ajuster votre calendrier et suivre les
-                  résultats en direct.
+                  Vérifiez les activités programmées et les points à compléter
+                  avant de créer votre rapport.
                 </p>
                 {verify}
               </section>
@@ -777,7 +747,7 @@ export default function Programme() {
                     wait(true);
                     try {
                       const { pdf } = await import('./rapport');
-                      pdf(p, modes[mode]);
+                      pdf(p);
                     } catch {
                       alert(
                         'Échec de la création du PDF. Vos données restent disponibles.',
@@ -798,23 +768,19 @@ export default function Programme() {
           <span>
             {offline
               ? 'Sauvegarde indisponible'
-              : 'Sauvegarde automatique dans ce navigateur • Un brouillon par mode'}
+              : 'Sauvegarde automatique dans ce navigateur'}
           </span>
           <button
             onClick={() => {
               if (
-                confirm(
-                  'Effacer seulement le brouillon du mode ' +
-                    modes[mode] +
-                    ' ?',
-                )
+                confirm('Effacer le programme enregistré dans ce navigateur ?')
               ) {
                 update(fresh());
                 go(0);
               }
             }}
           >
-            Recommencer ce mode
+            Recommencer l’atelier
           </button>
         </div>
       </div>
