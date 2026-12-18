@@ -5,4 +5,5 @@ export const availableWorkshops = new Set([
   '/ateliers/inspection-apres-vente',
   '/ateliers/chasse-aux-risques',
   '/ateliers/accident-travail',
+  '/ateliers/mon-cse-2027',
 ]);

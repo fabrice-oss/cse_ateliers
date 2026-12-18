@@ -2,6 +2,7 @@ import Link from 'next/link';
 import s from './site.module.css';
 
 const titles = {
+  9: 'Mon CSE en action 2027',
   4: 'Chasse aux risques',
   5: 'Les situations de travail',
   6: 'Un DUERP « sans changement » à l’heure du véhicule électrique',

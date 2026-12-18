@@ -76,12 +76,12 @@ const workshops = [
   },
   {
     number: '09',
-    type: 'Quiz collectif · SSCT',
-    title: 'Quiz 1',
-    description: '20 mises en situation sur le CSE, la prévention et les responsabilités, avec des corrigés argumentés et une touche d’humour.',
-    meta: '20 questions · Support CNFCE, slides 1 à 136 · QR code',
-    href: '/ateliers/quiz-1',
-    accent: 'blue',
+    type: 'Programme annuel',
+    title: 'Mon CSE en action 2027',
+    description: 'Construisez votre calendrier, vérifiez vos choix et présentez votre programme annuel au CSE.',
+    meta: 'Apprentissage ou évaluation finale · PDF',
+    href: '/ateliers/mon-cse-2027',
+    accent: 'lime',
   },
   {
     number: '10',
@@ -181,6 +181,15 @@ const workshops = [
     meta: '5 étapes · Cotation · Tableau DUERP · PDF',
     href: '/ateliers/duerp',
     accent: 'duerp',
+  },
+  {
+    number: '21',
+    type: 'Quiz collectif · SSCT',
+    title: 'Quiz 1',
+    description: '20 mises en situation sur le CSE, la prévention et les responsabilités, avec des corrigés argumentés et une touche d’humour.',
+    meta: '20 questions · Support CNFCE, slides 1 à 136 · QR code',
+    href: '/ateliers/quiz-1',
+    accent: 'blue',
   },
 ];
 

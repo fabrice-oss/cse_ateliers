@@ -1,0 +1,957 @@
+'use client';
+import { useEffect, useState, useRef } from 'react';
+import WorkshopHeader from '../../workshop-header';
+import {
+  categories,
+  colors,
+  credit,
+  fields,
+  frame,
+  fresh,
+  library,
+  lastOpenTab,
+  months,
+  review,
+  sizes,
+  sorted,
+  source,
+  statuses,
+  topics,
+  when,
+  type Entry,
+  type Plan,
+  type Card,
+} from './programme';
+import s from './style.module.css';
+import introStyle from '../duerp-2027/atelier.module.css';
+const tabs = [
+  'Mon CSE',
+  'Programmation',
+  'Mon calendrier',
+  'Vérification',
+  'Mon rapport',
+];
+const modes = ['Apprentissage', 'Évaluation finale'];
+const choices = ['À vérifier', 'Oui', 'Non'];
+const key = 'tatwin.programme2027.';
+const stamp = () => crypto.randomUUID();
+const days = (month: number) => new Date(2027, month + 1, 0).getDate();
+const options = (values: string[]) =>
+  values.map((v) => <option key={v}>{v}</option>);
+function Reference({ code }: { code: string }) {
+  return code ? (
+    <a href={source(code)} target="_blank" rel="noreferrer">
+      Code du travail · {code} ↗
+    </a>
+  ) : null;
+}
+export default function Programme() {
+  const [intro, showIntro] = useState(true);
+  const [watched, setWatched] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState(0);
+  const [p, set] = useState<Plan>(fresh);
+  const [offline, warn] = useState(false);
+  const [tab, select] = useState(0);
+  const [cat, filter] = useState(-2);
+  const [search, query] = useState('');
+  const [events, showEvents] = useState(false);
+  const [pick, choose] = useState<number | null>(null);
+  const [edit, open] = useState<Entry | null>(null);
+  const [repeat, cycle] = useState(0);
+  const [busy, wait] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const drag = useRef('');
+  function restore(n: number) {
+    try {
+      const value = localStorage.getItem(key + n);
+      set(value ? { ...fresh(), ...JSON.parse(value) } : fresh());
+      localStorage.setItem(key + 'mode', String(n));
+      warn(false);
+    } catch {
+      set(fresh());
+      warn(true);
+    }
+    setMode(n);
+    select(0);
+    choose(null);
+    filter(-2);
+    query('');
+    showEvents(false);
+  }
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        setWatched(sessionStorage.getItem(key + 'watched') === '1');
+        restore(localStorage.getItem(key + 'mode') === '1' ? 1 : 0);
+      } catch {
+        warn(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  function update(change: Partial<Plan>) {
+    const next = { ...p, ...change };
+    if (JSON.stringify(next) === JSON.stringify(p)) return;
+    if (!('calendarReady' in change) && !('checked' in change)) {
+      next.revealed = p.revealed || p.checked;
+      next.checked = false;
+      next.calendarReady = false;
+    }
+    set(next);
+    try {
+      localStorage.setItem(key + mode, JSON.stringify(next));
+      warn(false);
+    } catch {
+      warn(true);
+    }
+  }
+  const cards = library(p),
+    items = sorted(p),
+    checks = review(p);
+  const guided = mode === 0 || p.checked || p.revealed;
+  const unlocked = lastOpenTab(p);
+  const pending = checks.filter((c) => c.status !== 0);
+  function go(i: number) {
+    select(i);
+    choose(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  function browse(month: number | null = null) {
+    go(1);
+    choose(month);
+    filter(-2);
+    query('');
+    showEvents(month === -1);
+  }
+  function editor(entry: Entry) {
+    open(entry);
+    cycle(0);
+    dialog.current?.showModal();
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }
+  function create(c: Card, m = pick ?? 0) {
+    editor({
+      key: c.key,
+      name: c.key === 'custom' ? '' : c.name,
+      month: c.event || events ? -1 : m,
+      id: '',
+      day: '',
+      subject: '',
+      people: '',
+      lead: '',
+      time: '',
+      docs: '',
+      result: '',
+      notes: '',
+    });
+  }
+  function save(e: Entry) {
+    const additions: Entry[] = [
+      { ...e, name: e.name.trim(), id: e.id || stamp() },
+    ];
+    if (repeat && e.month >= 0)
+      for (let m = e.month + repeat; m < 12; m += repeat)
+        additions.push({
+          ...e,
+          id: stamp(),
+          month: m,
+          day: Number(e.day) > days(m) ? String(days(m)) : e.day,
+        });
+    const items = e.id
+      ? [
+          ...p.items.map((item) => (item.id === e.id ? additions[0] : item)),
+          ...additions.slice(1),
+        ]
+      : [...p.items, ...additions];
+    update({ items });
+    dialog.current?.close();
+    go(2);
+  }
+  function drop(month: number) {
+    const item = items.find((i) => i.id === drag.current);
+    if (item)
+      update({
+        items: p.items.map((e) =>
+          e === item
+            ? { ...e, month, day: Number(e.day) > days(month) ? '' : e.day }
+            : e,
+        ),
+      });
+    drag.current = '';
+  }
+  function entry(e: Entry) {
+    const c = cards.find((c) => c.key === e.key);
+    return (
+      <button
+        key={e.id}
+        className={s.item}
+        draggable={e.month >= 0}
+        onDragStart={(ev) => {
+          drag.current = e.id;
+          ev.dataTransfer.setData('text/plain', e.id);
+        }}
+        onDragEnd={() => (drag.current = '')}
+        style={{ borderLeftColor: colors[c?.cat ?? -1] || '#576a64' }}
+        onClick={() => editor(e)}
+      >
+        {e.day && <b>{e.day} · </b>}
+        {e.name}
+      </button>
+    );
+  }
+  function run() {
+    update({ checked: true, revealed: true });
+    go(3);
+  }
+  const visible = cards.filter(
+    (c) =>
+      (c.event === events || c.key === 'custom') &&
+      (cat === -2 || cat === c.cat) &&
+      c.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const current = items.filter((e) => e.month >= 0);
+  const verify = (
+    <button className={s.primary} onClick={run}>
+      Vérifier mon programme annuel →
+    </button>
+  );
+  function playback(video: HTMLVideoElement) {
+    if (
+      watched ||
+      !(
+        video.ended ||
+        (video.duration > 1 && video.currentTime >= video.duration - 1)
+      )
+    )
+      return;
+    setWatched(true);
+    try {
+      sessionStorage.setItem(key + 'watched', '1');
+    } catch {
+      /* La lecture reste validée en mémoire. */
+    }
+  }
+  function toggleIntro(value: boolean) {
+    setFailed(false);
+    showIntro(value);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  if (intro)
+    return (
+      <main className={introStyle.page}>
+        <WorkshopHeader number={9} />
+        <section className={introStyle.intro}>
+          <video
+            controls
+            playsInline
+            preload="auto"
+            src="/ateliers/mon-cse-2027.mp4"
+            aria-label="Présentation de l’atelier 09 — Mon CSE en action 2027"
+            onTimeUpdate={(e) => playback(e.currentTarget)}
+            onSeeked={(e) => playback(e.currentTarget)}
+            onEnded={(e) => playback(e.currentTarget)}
+            onError={() => setFailed(true)}
+          />
+          <p role="status">
+            {failed
+              ? 'Vidéo indisponible. Vous pouvez ouvrir l’atelier.'
+              : watched
+                ? 'Vous pouvez accéder à votre programme annuel.'
+                : 'Regardez la vidéo jusqu’à la fin pour commencer.'}
+          </p>
+          <button
+            disabled={!watched && !failed}
+            onClick={() => toggleIntro(false)}
+          >
+            {p.size >= 0 || tab ? 'Reprendre' : 'Commencer'} l’atelier →
+          </button>
+        </section>
+      </main>
+    );
+  return (
+    <main className={s.page}>
+      <WorkshopHeader
+        number={9}
+        detail={modes[mode]}
+        replay={() => toggleIntro(true)}
+      />
+      <nav>
+        {tabs.map((t, i) => (
+          <button
+            key={t}
+            aria-current={tab === i ? 'step' : undefined}
+            disabled={i > unlocked}
+            onClick={() => (i === 1 ? browse() : go(i))}
+          >
+            <b>0{i + 1}</b>
+            {t}
+          </button>
+        ))}
+      </nav>
+      <div className={s.wrap}>
+        {offline && (
+          <p role="alert">
+            Stockage local indisponible. Gardez cette fenêtre ouverte et
+            exportez le rapport.
+          </p>
+        )}
+        {tab === 0 && (
+          <>
+            <div className={s.hero}>
+              <div>
+                <small>PROGRAMME ANNUEL / 2027</small>
+                <h1>Votre CSE, votre programme</h1>
+                <p>
+                  Choisissez votre parcours, puis définissez le cadre de votre
+                  entreprise.
+                </p>
+              </div>
+              <svg viewBox="0 0 220 130" aria-hidden="true" width="210">
+                <g transform="rotate(-8 110 65)">
+                  <rect
+                    x="28"
+                    y="17"
+                    width="156"
+                    height="108"
+                    rx="10"
+                    fill="#508775"
+                  />
+                  <rect
+                    x="21"
+                    y="10"
+                    width="156"
+                    height="108"
+                    rx="10"
+                    fill="#f6faed"
+                  />
+                  <path
+                    fill="#dff16a"
+                    d="M21 20q0-10 10-10h136q10 0 10 10v22H21Z"
+                  />
+                  {[47, 150].map((x) => (
+                    <rect
+                      key={x}
+                      x={x}
+                      y="2"
+                      width="7"
+                      height="23"
+                      rx="3"
+                      fill="#427967"
+                    />
+                  ))}
+                  <text
+                    x="39"
+                    y="98"
+                    fontSize="58"
+                    fontFamily="Georgia"
+                    fill="#123e34"
+                  >
+                    2027
+                  </text>
+                </g>
+                <circle cx="177" cy="88" r="31" fill="#dff16a" />
+                <path
+                  d="M162 88l11 10 19-22"
+                  stroke="#114439"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </svg>
+            </div>
+            <div className={s.modes}>
+              {modes.map((t, i) => (
+                <button
+                  key={t}
+                  aria-pressed={mode === i}
+                  onClick={() => restore(i)}
+                >
+                  <b>{t}</b>
+                  <span>
+                    {i
+                      ? 'Construisez sans indices. Les règles se dévoilent au premier contrôle.'
+                      : 'Consultez les repères et les fiches pratiques à chaque étape.'}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <section>
+              <h2>Quel est l’effectif de votre entreprise ?</h2>
+              <div className={s.three}>
+                {sizes.map((t, i) => (
+                  <button
+                    key={t}
+                    aria-pressed={p.size === i}
+                    onClick={() => update({ size: i })}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              {p.size < 0 ? (
+                <p>
+                  Choisissez votre effectif pour débloquer la programmation.
+                </p>
+              ) : (
+                <>
+                  <div className={s.grid}>
+                    <label>
+                      Entreprise ou groupe
+                      <input
+                        placeholder="Facultatif"
+                        value={p.company}
+                        onChange={(e) => update({ company: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Une CSSCT est-elle instituée ?
+                      <select
+                        value={p.commission}
+                        onChange={(e) => update({ commission: e.target.value })}
+                      >
+                        {options(choices)}
+                      </select>
+                    </label>
+                    {p.size > 0 && (
+                      <label>
+                        Accord sur le rythme des réunions ?
+                        <select
+                          value={p.agreement}
+                          onChange={(e) =>
+                            update({ agreement: e.target.value })
+                          }
+                        >
+                          {options(choices)}
+                        </select>
+                      </label>
+                    )}
+                    {p.size > 0 && (
+                      <label>
+                        Accord sur les consultations ?
+                        <select
+                          value={p.consult}
+                          onChange={(e) => update({ consult: e.target.value })}
+                        >
+                          {options(choices)}
+                        </select>
+                      </label>
+                    )}
+                    {p.size > 0 && p.agreement === 'Oui' && (
+                      <label>
+                        Réunions annuelles prévues
+                        <input
+                          type="number"
+                          min={guided ? 6 : 1}
+                          step="1"
+                          placeholder="À préciser"
+                          value={p.meetings}
+                          onChange={(e) => update({ meetings: e.target.value })}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {p.size > 0 && p.agreement === 'Oui' && (
+                    <>
+                      {p.meetings &&
+                        (+p.meetings < 6 || !Number.isInteger(+p.meetings)) && (
+                          <p role="alert">
+                            {guided
+                              ? 'Le nombre prévu par accord doit être un entier au moins égal à six.'
+                              : 'Vérifiez la valeur indiquée dans votre accord.'}
+                          </p>
+                        )}
+                    </>
+                  )}
+                  {p.size > 0 && p.consult === 'Oui' && (
+                    <>
+                      {topics.map((t, i) => (
+                        <div className={s.grid} key={t}>
+                          <strong>{t}</strong>
+                          <label>
+                            Périodicité
+                            <select
+                              value={p.cycles[i]}
+                              onChange={(e) =>
+                                update({
+                                  cycles: p.cycles.map((v, j) =>
+                                    i === j ? e.target.value : v,
+                                  ),
+                                })
+                              }
+                            >
+                              <option value="">À vérifier</option>
+                              {[1, 2, 3].map((n) => (
+                                <option key={n} value={n}>
+                                  {n} an{n > 1 ? 's' : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            Dernière consultation avant 2027
+                            <select
+                              value={p.years[i]}
+                              onChange={(e) =>
+                                update({
+                                  years: p.years.map((v, j) =>
+                                    i === j ? e.target.value : v,
+                                  ),
+                                })
+                              }
+                            >
+                              <option value="">Année inconnue</option>
+                              {options(
+                                Array.from({ length: 12 }, (_, j) =>
+                                  String(2026 - j),
+                                ),
+                              )}
+                            </select>
+                          </label>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {guided && (
+                    <>
+                      <h2>Votre cadre de programmation</h2>
+                      <div className={s.stats}>
+                        {frame(p).map(([k, v]) => (
+                          <div key={k}>
+                            <small>{k}</small>
+                            <strong>{v}</strong>
+                          </div>
+                        ))}
+                      </div>
+                      <p>
+                        Repères du régime général à confirmer selon vos accords,
+                        les seuils applicables et les textes en vigueur en 2027.{' '}
+                        <Reference code={p.size ? 'L2315-28' : 'L2315-21'} />
+                      </p>
+                    </>
+                  )}
+                  <div className={s.bar}>
+                    <button
+                      className={s.primary}
+                      disabled={unlocked < 1}
+                      onClick={() => browse()}
+                    >
+                      Commencer ma programmation
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          </>
+        )}
+        {tab === 1 && (
+          <>
+            <div className={s.bar}>
+              <h1>
+                {pick === null
+                  ? 'Programmation'
+                  : pick === -1
+                    ? 'Préparer un événement'
+                    : 'Ajouter en ' + months[pick].toLowerCase()}
+              </h1>
+              <button disabled={unlocked < 2} onClick={() => go(2)}>
+                Calendrier ({current.length}) →
+              </button>
+            </div>
+            <div className={s.bar}>
+              {['À programmer', 'Selon événement'].map((v, i) => (
+                <button
+                  key={v}
+                  aria-pressed={events === !!i}
+                  onClick={() => {
+                    showEvents(!!i);
+                    choose(null);
+                    filter(-2);
+                    query('');
+                  }}
+                >
+                  {v}
+                </button>
+              ))}
+              <input
+                aria-label="Rechercher une activité"
+                placeholder="Rechercher une activité…"
+                value={search}
+                onChange={(e) => query(e.target.value)}
+              />
+            </div>
+            <div className={s.library}>
+              <aside>
+                <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
+                  Toutes les activités
+                </button>
+                {categories.map(
+                  (name, i) =>
+                    cards.some((c) => c.cat === i && c.event === events) && (
+                      <button
+                        key={name}
+                        aria-pressed={cat === i}
+                        onClick={() => filter(i)}
+                      >
+                        <i style={{ background: colors[i] }} />
+                        {name}
+                      </button>
+                    ),
+                )}
+              </aside>
+              <div className={s.cards}>
+                {visible.map((c) => (
+                  <section
+                    key={c.key}
+                    style={{
+                      borderTop: '4px solid ' + (colors[c.cat] || '#364940'),
+                    }}
+                  >
+                    <small>{categories[c.cat] || 'Sur mesure'}</small>
+                    <h3>{c.name}</h3>
+                    {guided && (
+                      <details>
+                        <summary>Fiche pratique</summary>
+                        <b>{c.rule}</b>
+                        <p>{c.how}</p>
+                        <Reference code={c.ref} />
+                      </details>
+                    )}
+                    <button onClick={() => create(c)}>
+                      ＋ {events ? 'Préparer' : 'Ajouter au calendrier'}
+                    </button>
+                  </section>
+                ))}
+                {!visible.length && <p>Aucun résultat pour cette recherche.</p>}
+              </div>
+            </div>
+          </>
+        )}
+        {tab === 2 && (
+          <>
+            <div className={s.bar}>
+              <h1>Mon calendrier 2027</h1>
+              <button onClick={() => browse()}>＋ Activité</button>
+              <button
+                className={s.primary}
+                disabled={!current.length}
+                onClick={() => {
+                  update({ calendarReady: true });
+                  go(3);
+                }}
+              >
+                Valider mon calendrier →
+              </button>
+              {!current.length && (
+                <p>
+                  Ajoutez au moins une activité dans un mois pour passer à la
+                  vérification.
+                </p>
+              )}
+            </div>
+            <p>
+              {current.length} activité(s) programmée(s). Cliquez sur un mois
+              pour ajouter une activité, sur une activité pour la modifier. Vous
+              pouvez aussi la glisser vers un autre mois.
+            </p>
+            <div className={s.calendar}>
+              {months.map((m, i) => (
+                <section
+                  key={m}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    drop(i);
+                  }}
+                >
+                  <button className={s.month} onClick={() => browse(i)}>
+                    {m}
+                    <span>＋</span>
+                  </button>
+                  {current.filter((e) => e.month === i).map(entry)}
+                </section>
+              ))}
+            </div>
+            <section>
+              <div className={s.bar}>
+                <h2>Événements à anticiper</h2>
+                <button onClick={() => browse(-1)}>
+                  ＋ Préparer un événement
+                </button>
+              </div>
+              <p>
+                Décrivez les circonstances et les réactions à prévoir, sans
+                fixer de date.
+              </p>
+              {items.filter((e) => e.month < 0).map(entry)}
+            </section>
+          </>
+        )}
+        {tab === 3 && (
+          <>
+            <h1>Vérification du programme</h1>
+            {!p.checked ? (
+              <section>
+                <h2>{current.length} activité(s) sur le calendrier</h2>
+                <p>
+                  Le premier contrôle révèle les repères de votre profil. Vous
+                  pourrez ensuite ajuster votre calendrier et suivre les
+                  résultats en direct.
+                </p>
+                {verify}
+              </section>
+            ) : (
+              <>
+                <div className={s.stats}>
+                  {statuses.map((t, i) => (
+                    <div key={t}>
+                      <small>{t}</small>
+                      <strong>
+                        {checks.filter((c) => c.status === i).length}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  Contrôle pédagogique actualisé après chaque modification.
+                  Seules les activités issues des fiches correspondantes sont
+                  comptées. Confirmez les accords, les délais et les situations
+                  particulières avec votre CSE.
+                </p>
+                <section>
+                  {checks.map((c, i) => (
+                    <div className={s.check} key={i}>
+                      <b data-status={c.status}>{statuses[c.status]}</b>
+                      <div>
+                        <strong>{c.name}</strong>
+                        <p>{c.detail}</p>
+                        <Reference code={c.ref} />
+                      </div>
+                      {c.status !== 0 && (
+                        <button onClick={() => go(c.status === 3 ? 0 : 2)}>
+                          {c.status === 3
+                            ? 'Mon CSE'
+                            : 'Corriger mon calendrier'}{' '}
+                          →
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </section>
+                <button className={s.primary} onClick={() => go(4)}>
+                  Préparer mon rapport →
+                </button>
+              </>
+            )}
+          </>
+        )}
+        {tab === 4 && (
+          <section>
+            <small>DOCUMENT DE TRAVAIL • PDF PAYSAGE</small>
+            <h1>{p.company || 'Mon CSE en action'} · 2027</h1>
+            <p>
+              {sizes[p.size]} • {current.length} activité(s) •{' '}
+              {items.length - current.length} événement(s) à anticiper
+            </p>
+            {!p.checked ? (
+              <>
+                <p>Vérifiez votre programme avant de créer le rapport.</p>
+                {verify}
+              </>
+            ) : (
+              <>
+                <h2>Programme annuel</h2>
+                {items.map((e) => (
+                  <p key={e.id}>
+                    <b>{when(e)}</b> · {e.name}
+                  </p>
+                ))}
+                <p>
+                  {pending.length} point(s) à reprendre. Le document comprend
+                  les fiches détaillées, la vérification et les références.
+                </p>
+                <button
+                  className={s.primary}
+                  disabled={busy}
+                  onClick={async () => {
+                    wait(true);
+                    try {
+                      const { pdf } = await import('./rapport');
+                      pdf(p, modes[mode]);
+                    } catch {
+                      alert(
+                        'Échec de la création du PDF. Vos données restent disponibles.',
+                      );
+                    } finally {
+                      wait(false);
+                    }
+                  }}
+                >
+                  {busy ? 'Création…' : 'Télécharger mon rapport PDF ↓'}
+                </button>
+              </>
+            )}
+            <p>{credit}</p>
+          </section>
+        )}
+        <div className={s.foot}>
+          <span>
+            {offline
+              ? 'Sauvegarde indisponible'
+              : 'Sauvegarde automatique dans ce navigateur • Un brouillon par mode'}
+          </span>
+          <button
+            onClick={() => {
+              if (
+                confirm(
+                  'Effacer seulement le brouillon du mode ' +
+                    modes[mode] +
+                    ' ?',
+                )
+              ) {
+                update(fresh());
+                go(0);
+              }
+            }}
+          >
+            Recommencer ce mode
+          </button>
+        </div>
+      </div>
+      <dialog
+        ref={dialog}
+        onClose={() => open(null)}
+        aria-label="Fiche d’activité"
+      >
+        {edit && (
+          <form
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              if (edit.name.trim()) save(edit);
+            }}
+          >
+            <div className={s.bar}>
+              <h2>
+                {edit.key === 'custom' ? 'Activité personnalisée' : edit.name}
+              </h2>
+              <button
+                type="button"
+                aria-label="Fermer"
+                onClick={() => dialog.current?.close()}
+              >
+                ×
+              </button>
+            </div>
+            {edit.key === 'custom' && (
+              <label>
+                Intitulé
+                <input
+                  required
+                  pattern=".*\S.*"
+                  value={edit.name}
+                  onChange={(e) => open({ ...edit, name: e.target.value })}
+                />
+              </label>
+            )}
+            {edit.month >= 0 ? (
+              <div className={s.grid}>
+                <label>
+                  Mois
+                  <select
+                    value={edit.month}
+                    onChange={(e) =>
+                      open({ ...edit, month: +e.target.value, day: '' })
+                    }
+                  >
+                    {months.map((m, i) => (
+                      <option key={m} value={i}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Jour facultatif
+                  <input
+                    type="number"
+                    min={1}
+                    max={days(edit.month)}
+                    value={edit.day}
+                    onChange={(e) => open({ ...edit, day: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Répéter jusqu’en décembre
+                  <select
+                    value={repeat}
+                    onChange={(e) => cycle(+e.target.value)}
+                  >
+                    {[
+                      'Une seule fois',
+                      'Chaque mois',
+                      'Tous les 2 mois',
+                      'Tous les 3 mois',
+                    ].map((m, i) => (
+                      <option key={m} value={i}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <p>Selon événement • Sans date</p>
+            )}
+            {repeat > 0 && (
+              <p>
+                Les occurrences sont indépendantes. Si le jour choisi n’existe
+                pas, le dernier jour du mois sera utilisé.
+              </p>
+            )}
+            <div className={s.grid}>
+              {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
+                <label key={k}>
+                  {fields[k]}
+                  <textarea
+                    rows={2}
+                    value={edit[k]}
+                    onChange={(e) => open({ ...edit, [k]: e.target.value })}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className={s.bar}>
+              <button className={s.primary} type="submit">
+                Enregistrer
+              </button>
+              {edit.id && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => open({ ...edit, id: '' })}
+                  >
+                    Dupliquer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('Supprimer cette activité ?')) {
+                        update({
+                          items: p.items.filter((i) => i.id !== edit.id),
+                        });
+                        dialog.current?.close();
+                        if (p.items.length === 1) browse();
+                      }
+                    }}
+                  >
+                    Supprimer
+                  </button>
+                </>
+              )}
+            </div>
+          </form>
+        )}
+      </dialog>
+    </main>
+  );
+}
