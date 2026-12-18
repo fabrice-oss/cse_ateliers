@@ -2,6 +2,7 @@
 
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import './tree-confirm.css';
 import InvestigationVideo from './investigation-video';
 
 import { Children, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
@@ -226,24 +227,6 @@ const buildInitialGraph = (facts: Fact[], ultimateLabel: string) => {
   };
 };
 
-// Première structure proposée, comme dans le cockpit CSE : une branche par
-// nature de fait (humaine, organisationnelle, technique), chaque fait d'une
-// branche menant au suivant puis au fait ultime. C'est un point de départ à
-// discuter, pas une conclusion — le groupe reprend ensuite chaque liaison à
-// la souris.
-const chainFactsByNature = (facts: Fact[]): Fact[] => {
-  const usable = facts.filter((fact) => fact.description.trim());
-  const byNature = new Map<CauseNature, Fact[]>();
-  usable.forEach((fact) => byNature.set(fact.nature, [...(byNature.get(fact.nature) || []), fact]));
-  const parents = new Map<string, string>();
-  byNature.forEach((chain) => {
-    chain.forEach((fact, index) => {
-      parents.set(fact.id, index < chain.length - 1 ? chain[index + 1].id : DAMAGE_ID);
-    });
-  });
-  return facts.map((fact) => (parents.has(fact.id) ? { ...fact, parentId: parents.get(fact.id) as string } : fact));
-};
-
 export default function InvestigationWorkshop() {
   const [step, setStep] = useState(1);
   const [data, setData] = useState<InvestigationData>(initialData);
@@ -254,6 +237,7 @@ export default function InvestigationWorkshop() {
   const [graphSeeded, setGraphSeeded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [savedLabel, setSavedLabel] = useState('Sauvegarde locale active');
+  const confirmation = useRef<HTMLDialogElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [extraTrainingName, setExtraTrainingName] = useState('');
   const [extraTrainingDate, setExtraTrainingDate] = useState('');
@@ -356,20 +340,6 @@ export default function InvestigationWorkshop() {
     updateData('extraTrainings', [...data.extraTrainings, { id: makeId(), name, date: extraTrainingDate }]);
     setExtraTrainingName('');
     setExtraTrainingDate('');
-  };
-
-  // Reconstruit les liaisons à partir de la nature des faits et repose les
-  // bulles : la disposition ajustée à la main est remplacée, d'où la
-  // confirmation.
-  const proposeStructure = () => {
-    if (!usableFacts.length) return;
-    if (graphEdges.length && !window.confirm('Proposer une première structure ? Les liaisons et la disposition que vous avez ajustées seront remplacées.')) return;
-    const chained = chainFactsByNature(facts);
-    setFacts(chained);
-    const proposal = buildInitialGraph(chained, data.harmfulEvent);
-    setGraphNodes(proposal.nodes);
-    setGraphEdges(proposal.edges);
-    setGraphSeeded(true);
   };
 
   const loadExample = () => {
@@ -840,13 +810,22 @@ export default function InvestigationWorkshop() {
         </CardDeck>}
 
         {step === 8 && <div className="investigation-stage">
-          <div className="tree-instructions"><div><strong>Construisez l’arbre en plein écran</strong><p>Déplacez chaque fait sur la gauche. Tirez depuis le point droit d’une cause vers le point gauche du fait qu’elle explique. Sélectionnez une liaison pour la supprimer ou déplacez son extrémité pour la reconnecter.</p></div><span>{usableFacts.length} fait(s) · {graphEdges.length} liaison(s)</span></div>
-          <div className="investigation-proposal">
-            <div><strong>Besoin d’un point de départ ?</strong><p>Une première structure peut être proposée à partir de la nature des faits : une branche par famille — humaine, organisationnelle, technique — remontant au fait ultime. C’est une hypothèse à discuter, pas une conclusion.</p></div>
-            <button type="button" disabled={!usableFacts.length} onClick={proposeStructure}>Proposer une première structure</button>
-          </div>
-          <CauseGraphEditor nodes={graphNodes} edges={graphEdges} setNodes={setGraphNodes} setEdges={setGraphEdges} facts={usableFacts} ultimateLabel={data.harmfulEvent} />
-          <div className="report-action-panel investigation-report-panel"><div><p className="eyebrow">Rapport de séance</p><h3>Votre enquête au format PowerPoint</h3><p>Le fichier reprend la méthode, le cadrage, l’individu et ses formations, le travail réel, le récit, les faits, l’arbre des causes, les causes racines et les suites à donner. Tous les éléments restent modifiables dans PowerPoint.</p></div><button className="button" type="button" disabled={isExporting} onClick={downloadPowerPoint}>{isExporting ? 'Préparation du fichier…' : 'Télécharger le rapport .pptx'}</button></div>
+          <CauseGraphEditor onFinish={() => confirmation.current?.showModal()} exporting={isExporting} nodes={graphNodes} edges={graphEdges} setNodes={setGraphNodes} setEdges={setGraphEdges} facts={usableFacts} ultimateLabel={data.harmfulEvent} />
+          <dialog className="tree-confirm" ref={confirmation} aria-labelledby="tree-confirm-title" aria-describedby="tree-confirm-description">
+            <button type="button" className="tree-dismiss" aria-label="Fermer la fenêtre" onClick={() => confirmation.current?.close()}>×</button>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8.5 15l2.5 2.5 5-5"/>
+            </svg>
+            <h2 id="tree-confirm-title">Avez-vous terminé l’arbre des causes ?</h2>
+            <p id="tree-confirm-description">En confirmant, vous téléchargerez votre rapport d’enquête au format PowerPoint (.pptx).</p>
+            <div className="tree-choices">
+              <button type="button" onClick={() => confirmation.current?.close()}>Non, continuer à modifier</button>
+              <button type="button" disabled={isExporting} onClick={() => {
+                confirmation.current?.close();
+                void downloadPowerPoint();
+              }}>Oui, télécharger le rapport</button>
+            </div>
+          </dialog>
           <StageActions step={step} setStep={goToStep} />
         </div>}
         <div className="investigation-tools">
@@ -855,7 +834,7 @@ export default function InvestigationWorkshop() {
           <button type="button" onClick={resetWorkshop}>Recommencer</button>
         </div>
       </section>
-      {videoOpen && <InvestigationVideo />}
+      {videoOpen && <InvestigationVideo onClose={() => setVideoOpen(false)} />}
     </main>
   );
 }
@@ -932,12 +911,14 @@ function CauseFactNode({ id, data, selected }: NodeProps<CauseFlowNode>) {
 
 const causeNodeTypes = { causeFact: CauseFactNode };
 
-function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLabel }: {
+function CauseGraphEditor({ onFinish, exporting, nodes, edges, setNodes, setEdges, facts, ultimateLabel }: {
   nodes: CauseFlowNode[];
   edges: Edge[];
   setNodes: Dispatch<SetStateAction<CauseFlowNode[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   facts: Fact[];
+  onFinish: () => void;
+  exporting: boolean;
   ultimateLabel: string;
 }) {
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
@@ -957,7 +938,7 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog?.show();
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') closeFullscreen(); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog:modal')) closeFullscreen(); };
     window.addEventListener('keydown', escape);
     setIsDialogReady(true);
     return () => {
@@ -1024,6 +1005,9 @@ function CauseGraphEditor({ nodes, edges, setNodes, setEdges, facts, ultimateLab
     <div className="cause-flow-heading">
       <div><p className="eyebrow">Résultat de l’atelier</p><h3 id={isFullscreen ? "cause-fullscreen-title" : undefined}>Arbre des causes</h3></div>
       <div className="cause-flow-actions">
+        <button type="button" className="tree-finish" aria-haspopup="dialog" disabled={exporting} onClick={onFinish}>
+          {exporting ? 'Préparation du rapport…' : 'Valider mon arbre des causes'}
+        </button>
         {isFullscreen ? <>
         <button type="button" onClick={arrangeGraph}>Ranger l’arbre</button>
         <button type="button" className="danger" disabled={!selectedEdgeId} onClick={removeSelectedEdge}>Supprimer la liaison</button>

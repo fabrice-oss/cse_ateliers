@@ -1052,3 +1052,6 @@ input:focus,textarea:focus { border-color:var(--green); box-shadow:0 0 0 3px rgb
   .enquete-facts td:nth-child(3)::before { content:"Nature"; font-size:13px; }
   .enquete-facts td:nth-child(2)::before { content:"Description factuelle"; font-size:13px; }
 }
+
+.investigation-video .video-close { flex:0 0 36px; padding:0; background:#b4232c; border-color:#ffaaaa; font:24px/1 Arial,sans-serif; }
+.cause-flow-actions .tree-finish { background:#c9efaa; border-color:#95ca79; color:#18392b; font-size:13px; }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import InvestigationWorkshop from '../../investigation-workshop';
+import InvestigationEntry from './entree';
 
 export const metadata: Metadata = {
   title: 'Enquête après un accident du travail — Les ateliers du CSE',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function InvestigationPage() {
-  return <InvestigationWorkshop />;
+  return <InvestigationEntry />;
 }

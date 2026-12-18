@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 
 type Box = { left: number; top: number; width: number; height: number };
-export default function InvestigationVideo() {
+export default function InvestigationVideo({ onClose }: { onClose: () => void }) {
   const panel = useRef<HTMLElement>(null);
   const [box, setBox] = useState<Box | null>(null);
   const [full, setFull] = useState(false);
@@ -47,7 +47,10 @@ export default function InvestigationVideo() {
     <div className="investigation-video-toolbar"><button type="button" className="video-drag" aria-label="Déplacer la vidéo avec la souris ou les flèches" disabled={full} onPointerDown={e => start(e, 'move')} {...dragProps} onKeyDown={e => {
       if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) || !panel.current) return;
       e.preventDefault(); const r = panel.current.getBoundingClientRect(); setBox(fit({ left: r.left + (e.key === 'ArrowRight' ? 24 : e.key === 'ArrowLeft' ? -24 : 0), top: r.top + (e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0), width: r.width, height: r.height }));
-    }}>⠿ Vidéo de l’enquête</button><button type="button" onClick={toggleFull}>{full ? 'Quitter le plein écran' : 'Plein écran'}</button></div>
+    }}>⠿ Vidéo de l’enquête</button>
+      <button type="button" onClick={toggleFull}>{full ? 'Quitter le plein écran' : 'Plein écran'}</button>
+      <button type="button" className="video-close" aria-label="Fermer la vidéo" title="Fermer la vidéo" onClick={onClose}>×</button>
+    </div>
     <iframe src="https://www.youtube-nocookie.com/embed/qzJoEvX6fI8" title="Vidéo support de l’enquête — Un peu de stress, ça ne fait pas de mail — Camille" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
     <div className="investigation-video-tools"><a href="https://www.youtube.com/watch?v=qzJoEvX6fI8" target="_blank" rel="noreferrer">Voir sur YouTube ↗</a><button type="button" disabled={full} aria-label="Réduire la vidéo" onClick={() => scale(-80)}>−</button><button type="button" disabled={full} aria-label="Agrandir la vidéo" onClick={() => scale(80)}>+</button><button type="button" disabled={full} aria-label="Replacer la vidéo en bas à droite" onClick={() => setBox(null)}>↺</button><button type="button" className="video-resize" disabled={full} aria-label="Redimensionner la vidéo en faisant glisser" onPointerDown={e => start(e,'resize')} {...dragProps}>◢</button></div>
   </aside>;
