@@ -111,7 +111,7 @@ export default function Programme() {
   const pending = checks.filter((c) => c.status !== 0);
   function go(i: number) {
     select(i);
-    choose(null);
+    if (i !== 1 && i !== 2) choose(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function browse(month: number | null = null) {
@@ -165,7 +165,6 @@ export default function Programme() {
       : [...p.items, ...additions];
     update({ items });
     dialog.current?.close();
-    go(2);
   }
   function drop(month: number) {
     const item = items.find((i) => i.id === drag.current);
@@ -298,7 +297,7 @@ export default function Programme() {
             key={t}
             aria-current={tab === i ? 'step' : undefined}
             disabled={i > unlocked}
-            onClick={() => (i === 1 ? browse() : go(i))}
+            onClick={() => (i === 1 && tab !== 2 ? browse() : go(i))}
           >
             <b>0{i + 1}</b>
             {t}
@@ -541,8 +540,11 @@ export default function Programme() {
         )}
         {tab === 1 && (
           <>
-            <div className={s.bar}>
+            <div className={s.switchBar}>
               <h1>Programmation</h1>
+              <button className={s.primary} onClick={() => go(2)}>
+                Voir mon calendrier ({current.length}) →
+              </button>
               <div
                 className={s.filters}
                 role="group"
@@ -659,9 +661,9 @@ export default function Programme() {
         )}
         {tab === 2 && (
           <>
-            <div className={s.bar}>
+            <div className={s.switchBar}>
               <h1>Mon calendrier 2027</h1>
-              <button onClick={() => browse()}>＋ Activité</button>
+              <button onClick={() => go(1)}>← Retour à la programmation</button>
               <button
                 className={s.primary}
                 disabled={!current.length}
@@ -672,13 +674,13 @@ export default function Programme() {
               >
                 Valider mon calendrier →
               </button>
-              {!current.length && (
-                <p>
-                  Ajoutez au moins une activité dans un mois pour passer à la
-                  vérification.
-                </p>
-              )}
             </div>
+            {!current.length && (
+              <p>
+                Ajoutez au moins une activité dans un mois pour passer à la
+                vérification.
+              </p>
+            )}
             <p>
               {current.length} activité(s) programmée(s). Cliquez sur un mois
               pour ajouter une activité, sur une activité pour la modifier. Vous
@@ -965,7 +967,6 @@ export default function Programme() {
                           items: p.items.filter((i) => i.id !== edit.id),
                         });
                         dialog.current?.close();
-                        if (p.items.length === 1) browse();
                       }
                     }}
                   >

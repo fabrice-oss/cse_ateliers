@@ -577,7 +577,6 @@ export function frame(p: Plan) {
 export function lastOpenTab(p: Plan) {
   if (p.size < 0 || (p.size > 0 && p.agreement === 'Oui' && !target(p)))
     return 0;
-  if (!p.items.length) return 1;
   if (!p.items.some((e) => e.month >= 0)) return 2;
   if (p.checked) return 4;
   return p.calendarReady ? 3 : 2;

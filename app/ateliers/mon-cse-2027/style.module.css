@@ -499,3 +499,48 @@
     text-wrap: balance;
   }
 }
+
+.switchBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 0;
+  background: #f3f6f2;
+  border-bottom: 1px solid #d7e1da;
+}
+.switchBar h1 {
+  margin-right: auto;
+  font-size: clamp(23px, 2.5vw, 36px);
+}
+.switchBar .filters {
+  order: 1;
+}
+.switchBar > button:first-of-type {
+  order: 2;
+}
+@media (max-width: 1050px) {
+  .switchBar .filters {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 720px) {
+  .switchBar {
+    gap: 6px;
+  }
+  .switchBar h1 {
+    font-size: 20px;
+  }
+  .switchBar > button,
+  .switchBar > button.primary {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  .switchBar:has(> button + button) h1 {
+    flex-basis: 100%;
+  }
+}
