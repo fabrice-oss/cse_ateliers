@@ -1,22 +1,49 @@
+import { current } from './lib/portal/current';
 import { NextRequest, NextResponse } from 'next/server';
 import { availableWorkshops } from './lib/workshop-access';
-
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/\/$/, '');
-  if (path.startsWith('/api/')) {
-    return NextResponse.json({error: 'Activité verrouillée'}, {status: 403});
+  if (path.startsWith('/api/'))
+    return NextResponse.json(
+      { error: 'Activité verrouillée' },
+      { status: 403 },
+    );
+  const media =
+    path.endsWith('.mp4') || path.startsWith('/ateliers/chasse-aux-risques/');
+  const owner =
+    path === '/ateliers/enquete' ||
+    path === '/ateliers/accident-travail/arbre-des-causes'
+      ? '/ateliers/accident-travail'
+      : path.startsWith('/ateliers/chasse-aux-risques/')
+        ? '/ateliers/chasse-aux-risques'
+        : path.replace(/\.mp4$/, '');
+  const catalog = path === '/ateliers';
+  const redirect = (to: string) => {
+    const r = NextResponse.redirect(new URL(to, request.url));
+    r.headers.set('Cache-Control', 'private, no-store');
+    return r;
+  };
+  if (!catalog && !availableWorkshops.has(owner)) return redirect('/ateliers');
+  const session = await current(request.cookies.get('tatwin-ateliers')?.value);
+  if (!session) {
+    if (media) return new NextResponse(null, { status: 401 });
+    return redirect(
+      '/acces-ateliers?retour=' +
+        encodeURIComponent(path + request.nextUrl.search),
+    );
   }
-  const accidentPath = availableWorkshops.has('/ateliers/accident-travail')
-    && (path === '/ateliers/accident-travail/arbre-des-causes' || path === '/ateliers/enquete');
-  const programmeVideo = path === '/ateliers/mon-cse-2027.mp4' && availableWorkshops.has('/ateliers/mon-cse-2027');
-  if (programmeVideo || accidentPath || availableWorkshops.has(path) || path === '/ateliers/situations-de-travail.mp4'
-    || path === '/ateliers/inspection-apres-vente.mp4'
-    || path === '/ateliers/duerp-2027.mp4' || path.startsWith('/ateliers/chasse-aux-risques/')) {
-    return NextResponse.next();
-  }
-  return NextResponse.redirect(new URL('/#ateliers', request.url));
+  if (!catalog && !session.workshops.includes(owner))
+    return media
+      ? new NextResponse(null, { status: 403 })
+      : redirect('/ateliers');
+  const response = NextResponse.next();
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }
-
 export const config = {
-  matcher: ['/ateliers/:path*', '/api/quiz-:id/:path*', '/api/expression/:path*'],
+  matcher: [
+    '/ateliers/:path*',
+    '/api/quiz-:id/:path*',
+    '/api/expression/:path*',
+  ],
 };

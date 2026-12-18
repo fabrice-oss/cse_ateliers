@@ -1,0 +1,329 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID, randomBytes } from 'node:crypto';
+import {
+  active,
+  parisDay,
+  lastDay,
+  view,
+  branch,
+  quota,
+  usage,
+  type State,
+  type Session,
+} from '../../../lib/portal/model';
+import {
+  read,
+  save,
+  put,
+  remove,
+  content,
+  cloud,
+} from '../../../lib/portal/store';
+import {
+  auth,
+  sign,
+  password,
+  equal,
+  workshopCode,
+  workshopToken,
+} from '../../../lib/portal/auth';
+import { availableWorkshops } from '../../../lib/workshop-access';
+const headers = {
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Robots-Tag': 'noindex',
+};
+const fail = (error: string, status = 400) =>
+  NextResponse.json({ error }, { headers, status });
+const json = (state: State) =>
+  NextResponse.json(
+    {
+      ...state,
+      sessions: state.sessions.map((s) =>
+        s.code ? { ...s, workshopCode: workshopCode(s) } : s,
+      ),
+      cloud,
+    },
+    { headers },
+  );
+const cookie = 'tatwin-docs';
+function login(token: string, name = cookie) {
+  const response = NextResponse.json({ ok: true }, { headers });
+  response.cookies.set(name, token, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: token ? 28800 : 0,
+  });
+  return response;
+}
+export async function GET(req: NextRequest) {
+  try {
+    const state = await read(),
+      user = auth(state, req.cookies.get(cookie)?.value);
+    const p = req.nextUrl.searchParams;
+    if (!user) return fail('Connectez-vous à votre espace.', 401);
+    const admin = user === 'admin';
+    const data = admin ? state : view(state, user);
+    if (!p.has('file')) {
+      if (
+        admin !== p.has('admin') ||
+        (!admin && p.get('session') && p.get('session') !== user.id)
+      )
+        return fail('Code requis.', 401);
+      return json(data);
+    }
+    const n = data.nodes.find((n) => n.id === p.get('file'));
+    const blob = state.nodes.find((x) => x.id === n?.id)?.blob;
+    if (!n || !blob) return fail('Document inaccessible.', 403);
+    const inline = p.has('preview') && /\.pdf$/i.test(n.name);
+    if (!admin && !user.downloads && !inline)
+      return fail('Téléchargement désactivé.', 403);
+    return new Response(await content(blob), {
+      headers: {
+        ...headers,
+        'Content-Type': inline ? 'application/pdf' : 'application/octet-stream',
+        'Content-Disposition':
+          (inline ? 'inline' : 'attachment') +
+          "; filename*=UTF-8''" +
+          encodeURIComponent(n.name).replace(/'/g, '%27'),
+        'Content-Security-Policy': "frame-ancestors 'self'",
+      },
+    });
+  } catch {
+    return fail('Stockage indisponible.', 503);
+  }
+}
+const attempts = new Map<string, { until: number; n: number }>();
+const clean = (s: unknown) =>
+  typeof s === 'string' ? s.trim().slice(0, 200) : '';
+const valid = (name: string) =>
+  !!name && !/[\\/\x00-\x1f]/.test(name) && !/^\.{1,2}$/.test(name);
+const code = () => randomBytes(4).toString('hex').toUpperCase();
+export async function POST(req: NextRequest) {
+  if (
+    req.headers.get('x-tatwin') !== '1' ||
+    req.headers.get('sec-fetch-site') === 'cross-site'
+  )
+    return fail('Accès refusé.', 403);
+  try {
+    const form = req.headers.get('content-type')?.startsWith('multipart/')
+      ? await req.formData()
+      : null;
+    const input = form ? Object.fromEntries(form) : await req.json();
+    const { op, id } = input;
+    if (op === 'leaveWorkshops') return login('', 'tatwin-ateliers');
+    if (op === 'logout') {
+      const r = login('');
+      r.cookies.delete('tatwin-ateliers');
+      return r;
+    }
+    const state = await read();
+    if (op === 'login' || op === 'workshops') {
+      const ip = req.headers.get('x-real-ip') || 'local';
+      for (const [k, v] of attempts)
+        if (v.until < Date.now()) attempts.delete(k);
+      const limit = attempts.get(ip) || { until: Date.now() + 60000, n: 0 };
+      attempts.set(ip, limit);
+      if (++limit.n > 12) return fail('Patientez une minute.', 429);
+      const value = clean(input.code);
+      if (op === 'workshops') {
+        const match = state.sessions.find(
+          (s) => active(s) && equal(value.toUpperCase(), workshopCode(s)),
+        );
+        if (!match) return fail('Code incorrect ou session fermée.', 401);
+        attempts.delete(ip);
+        const response = login(workshopToken(match), 'tatwin-ateliers');
+        const docs = auth(state, req.cookies.get(cookie)?.value);
+        if (docs && docs !== 'admin' && docs.id !== match.id)
+          response.cookies.delete(cookie);
+        return response;
+      }
+      const s = state.sessions.find(
+        (s) =>
+          active(s) &&
+          (!id || s.id === id) &&
+          equal(value.toUpperCase(), s.code),
+      );
+      if (input.admin ? password() && equal(value, password()!) : s) {
+        attempts.delete(ip);
+        const response = login(
+          input.admin ? sign('admin', '') : sign(s!.id, s!.code),
+        );
+        if (req.cookies.get('tatwin-ateliers')?.value.split('.')[0] !== s?.id)
+          response.cookies.delete('tatwin-ateliers');
+        return response;
+      }
+      return fail('Code incorrect ou accès fermé.', 401);
+    }
+    if (auth(state, req.cookies.get(cookie)?.value) !== 'admin')
+      return fail('Connexion formateur requise.', 401);
+    if (Number(input.rev) !== state.rev)
+      return fail('La bibliothèque a changé. Rechargez la page.', 409);
+    const node = state.nodes.find((n) => n.id === id);
+    const session = state.sessions.find((s) => s.id === id);
+    const old: string[] = [];
+    let added = '';
+    if (op === 'session') {
+      const d = input.data as Session;
+      if (!clean(d.company) || !clean(d.title))
+        return fail('Indiquez l’entreprise et la formation.');
+      const today = parisDay();
+      const requested = clean(d.from);
+      if (requested && !lastDay(requested))
+        return fail('Date de début incorrecte.');
+      const expired = !!session?.until && session.until < today;
+      if (expired && d.open && !input.reset)
+        return fail(
+          'Renouvelez les deux codes pour ouvrir une nouvelle période.',
+        );
+      const established =
+        session?.open || (!!session?.until && !!session?.workshopCode);
+      const previous = established ? session?.from : '';
+      const begin =
+        expired && input.reset
+          ? today
+          : previous ||
+            (d.open
+              ? !requested || requested < today
+                ? today
+                : requested
+              : requested);
+      const until =
+        begin && (d.open || previous || (expired && input.reset))
+          ? lastDay(begin)
+          : '';
+      const selected = input.reset
+        ? code()
+        : clean(d.workshopCode).toUpperCase() || code();
+      const participant = input.reset
+        ? code()
+        : clean(d.code).toUpperCase() || code();
+      const used = state.sessions
+        .filter((x) => x.id !== id)
+        .flatMap((x) => [x.code, workshopCode(x)]);
+      if (
+        selected === participant ||
+        [selected, participant].some(
+          (c) => !/^[A-Z0-9]{6,16}$/.test(c) || used.includes(c),
+        ) ||
+        selected === session?.code ||
+        participant === (session && workshopCode(session))
+      )
+        return fail(
+          'Utilisez deux codes distincts et disponibles de 6 à 16 lettres ou chiffres.',
+        );
+      const s: Session = {
+        workshopCode: selected,
+        id: session?.id || randomUUID(),
+        code: participant,
+        company: clean(d.company),
+        site: clean(d.site),
+        provider: clean(d.provider),
+        count: clean(d.count),
+        title: clean(d.title),
+        from: begin,
+        until,
+        open: !!d.open,
+        downloads: !!d.downloads,
+        grants: state.nodes
+          .filter((n) => !n.private && d.grants.includes(n.id))
+          .map((n) => n.id),
+        workshops: [...availableWorkshops].filter((w) =>
+          d.workshops.includes(w),
+        ),
+      };
+      if (session) Object.assign(session, s);
+      else state.sessions.unshift(s);
+    } else if (op === 'erase' && session)
+      state.sessions = state.sessions.filter((s) => s !== session);
+    else if (op === 'delete' && node) {
+      const ids = branch(state.nodes, node.id);
+      for (const n of state.nodes)
+        if (ids.has(n.id) && n.blob) old.push(n.blob);
+      state.nodes = state.nodes.filter((n) => !ids.has(n.id));
+      for (const s of state.sessions)
+        s.grants = s.grants.filter((id) => !ids.has(id));
+    } else if (op === 'edit' || op === 'folder' || op === 'upload') {
+      let parent = clean(input.parent);
+      if (parent && !state.nodes.some((n) => n.id === parent && !n.blob))
+        return fail('Dossier introuvable.');
+      if (id && (!node || branch(state.nodes, id).has(parent)))
+        return fail('Déplacement impossible.');
+      const file = input.file;
+      if (
+        op === 'upload' &&
+        (!(file instanceof File) ||
+          !file.size ||
+          file.size > 50000000 ||
+          usage(state.nodes) + file.size - (node?.size || 0) > quota)
+      )
+        return fail('Fichier vide, trop lourd ou quota dépassé.');
+      const parts =
+        op === 'upload'
+          ? String(input.path || file.name).split('/')
+          : [input.name];
+      const name = clean(parts.pop());
+      if (
+        !valid(name) ||
+        parts.length > 30 ||
+        parts.some((p) => !valid(clean(p)))
+      )
+        return fail('Nom incorrect.');
+      for (const part of parts) {
+        let dir = state.nodes.find(
+          (n) => n.parent === parent && n.name === clean(part),
+        );
+        if (dir?.blob) return fail('Nom déjà pris.');
+        if (!dir) {
+          dir = { id: randomUUID(), name: clean(part), parent };
+          state.nodes.push(dir);
+        }
+        parent = dir.id;
+      }
+      if (
+        state.nodes.some(
+          (n) => n.parent === parent && n.name === name && n.id !== id,
+        )
+      )
+        return fail('Ce nom existe déjà. Utilisez Remplacer.');
+      if (op === 'upload') {
+        if (
+          (node && !node.blob) ||
+          !/(\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|odt|ods|csv|zip))$/i.test(name)
+        )
+          return fail('Format non pris en charge.');
+        const bytes = await file.arrayBuffer();
+        if (
+          /\.pdf$/i.test(name) &&
+          Buffer.from(bytes).toString('ascii', 0, 5) !== '%PDF-'
+        )
+          return fail('PDF invalide.');
+        added = randomUUID();
+        await put(added, bytes);
+        if (node?.blob) old.push(node.blob);
+        const data = { name, parent, blob: added, size: file.size };
+        if (node) Object.assign(node, data);
+        else state.nodes.push({ ...data, id: randomUUID() });
+      } else if (op === 'edit' && node) {
+        if (node.blob && name.split('.').pop() !== node.name.split('.').pop())
+          return fail('Conservez l’extension.');
+        Object.assign(node, { name, parent, private: !!input.private });
+      } else if (op === 'folder')
+        state.nodes.push({ name, parent, id: randomUUID() });
+      else return fail('Sélection invalide.');
+    } else return fail('Commande inconnue.');
+    if (!(await save(state))) {
+      if (added) await remove(added);
+      return fail('Rechargez la page avant de continuer.', 409);
+    }
+    await Promise.all(old.map((id) => remove(id)));
+    return json(state);
+  } catch {
+    return fail(
+      'Opération impossible. Rechargez la page pour vérifier le stockage.',
+      503,
+    );
+  }
+}

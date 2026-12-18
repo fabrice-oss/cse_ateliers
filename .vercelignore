@@ -6,3 +6,5 @@ node_modules
 *.tsbuildinfo
 outputs
 work
+
+.tatwin-data

@@ -41,3 +41,5 @@ next-env.d.ts
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+/.tatwin-data/
