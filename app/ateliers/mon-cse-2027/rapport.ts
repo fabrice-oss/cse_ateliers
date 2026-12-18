@@ -1,3 +1,4 @@
+import { activityTitle } from './inspections';
 import { jsPDF } from 'jspdf';
 import {
   type Plan,
@@ -130,7 +131,7 @@ export function buildReport(p: Plan) {
     }
     const rows = group.map((e) => ({
       day: e.day ? e.day.padStart(2, '0') : '—',
-      text: [e.name, e.poster, e.subject].filter(Boolean).join(' — '),
+      text: [activityTitle(e), e.poster, e.subject].filter(Boolean).join(' — '),
       color: palette.get(e.key) || green,
     }));
     const space = ch - 68;

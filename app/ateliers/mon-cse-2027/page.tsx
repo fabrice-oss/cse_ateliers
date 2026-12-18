@@ -23,6 +23,7 @@ import {
   type Card,
 } from './programme';
 import s from './style.module.css';
+import { inspectionThemes, activityTitle } from './inspections';
 import introStyle from '../duerp-2027/atelier.module.css';
 const tabs = [
   'Mon CSE',
@@ -185,7 +186,7 @@ export default function Programme() {
         : [e.day, months[e.month]].filter(Boolean).join(' ');
     if (
       !window.confirm(
-        'Supprimer uniquement « ' + e.name + ' » (' + date + ') ?',
+        'Supprimer uniquement « ' + activityTitle(e) + ' » (' + date + ') ?',
       )
     )
       return;
@@ -209,7 +210,7 @@ export default function Programme() {
           onClick={() => editor(e)}
         >
           {e.day && <b>{e.day} · </b>}
-          {e.name}
+          {activityTitle(e)}
           {e.poster && <strong className={s.posterTitle}>{e.poster}</strong>}
           {e.subject && <span>{e.subject}</span>}
         </button>
@@ -218,7 +219,7 @@ export default function Programme() {
           className={s.remove}
           aria-label={
             'Supprimer ' +
-            e.name +
+            activityTitle(e) +
             ' • ' +
             (e.month < 0 ? 'Sans date' : (e.day + ' ' + months[e.month]).trim())
           }
@@ -832,7 +833,7 @@ export default function Programme() {
                 <h2>Programme annuel</h2>
                 {current.map((e) => (
                   <p key={e.id}>
-                    <b>{when(e)}</b> · {e.name}
+                    <b>{when(e)}</b> · {activityTitle(e)}
                     {e.poster && ' — ' + e.poster}
                   </p>
                 ))}
@@ -909,6 +910,35 @@ export default function Programme() {
                 ×
               </button>
             </div>
+            {edit.key === 'inspect' && (
+              <div className={s.poster}>
+                <label>
+                  Thème d’inspection
+                  <select
+                    value={edit.inspectionCode ?? ''}
+                    onChange={(e) =>
+                      open({ ...edit, inspectionCode: e.target.value })
+                    }
+                  >
+                    <option value="">Choisir un thème d’inspection</option>
+                    {inspectionThemes.map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.code} · {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p aria-live="polite">
+                  {inspectionThemes.find((t) => t.code === edit.inspectionCode)
+                    ?.goal ?? '18 types d’inspection et de visite au choix.'}
+                </p>
+                {edit.inspectionCode === 'T18' && (
+                  <p>
+                    Précisez le thème dans le champ « Objet ou déclencheur ».
+                  </p>
+                )}
+              </div>
+            )}
             {edit.key === 'poster' && (
               <div className={s.poster}>
                 <label>

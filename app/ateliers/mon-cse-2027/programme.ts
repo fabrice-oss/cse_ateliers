@@ -59,6 +59,7 @@ export type Entry = Record<keyof typeof fields, string> & {
   month: number;
   day: string;
   poster?: string;
+  inspectionCode?: string;
 };
 export type Plan = {
   size: number;
