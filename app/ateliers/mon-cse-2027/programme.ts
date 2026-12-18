@@ -21,6 +21,7 @@ export const categories = [
   'Accords collectifs',
   'Budgets et ASC',
   'Acteurs et formations',
+  'Affichage',
 ];
 export const colors = [
   '#145e50',
@@ -35,6 +36,7 @@ export const colors = [
   '#735440',
   '#394252',
   '#804288',
+  '#12698a',
 ];
 export const topics = [
   'Orientations stratégiques',
@@ -56,6 +58,7 @@ export type Entry = Record<keyof typeof fields, string> & {
   name: string;
   month: number;
   day: string;
+  poster?: string;
 };
 export type Plan = {
   size: number;
@@ -402,6 +405,14 @@ export function library(p: Plan) {
     'L4622-2',
   );
   add(
+    'poster',
+    12,
+    'Campagne d’affichage',
+    'Choisissez une affiche de prévention adaptée aux situations de travail. Notez où elle sera affichée et qui la remplacera. Programmez le prochain renouvellement, puis choisissez une nouvelle affiche pour chaque date.',
+    '',
+    'Renouveler régulièrement les messages de prévention.',
+  );
+  add(
     'custom',
     -1,
     'Activité personnalisée',
@@ -524,7 +535,7 @@ export function review(p: Plan) {
   );
   add(
     'Lien avec les salariés',
-    !!(count('claims') || count('com') || count('news')),
+    !!(count('claims') || count('com') || count('news') || count('poster')),
     'Prévoir une initiative en direction des équipes.',
     '',
     true,

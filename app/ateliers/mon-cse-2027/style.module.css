@@ -296,13 +296,40 @@
 .month span {
   font: 20px Arial;
 }
+.entryRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: stretch;
+  margin: 7px 0;
+  background: #f3f6f2;
+  border-radius: 6px;
+}
+.wrap .remove {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #a13126;
+}
+.wrap .remove:enabled:hover {
+  background: #ffe4dd;
+  color: #831f17;
+}
+.item span {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  color: #456257;
+}
 .wrap .item {
   display: block;
   overflow-wrap: anywhere;
   text-align: left;
   width: 100%;
   background: #f3f6f2;
-  margin: 7px 0;
+  margin: 0;
   border: none;
   border-left: 5px solid;
   border-radius: 5px;
@@ -519,7 +546,7 @@
 .switchBar .filters {
   order: 1;
 }
-.switchBar > button:first-of-type {
+.switchBar:has(.filters) > button:first-of-type {
   order: 2;
 }
 @media (max-width: 1050px) {
@@ -542,5 +569,49 @@
   }
   .switchBar:has(> button + button) h1 {
     flex-basis: 100%;
+  }
+}
+
+.switchBar .validate {
+  background: #bcf2a6;
+  color: #123d26;
+  border-color: #85c97a;
+}
+.switchBar .validate:enabled:hover {
+  background: #a2e58b;
+  color: #103523;
+}
+.poster {
+  background: #eff7ee;
+  border-radius: 10px;
+  padding: 16px;
+}
+.poster a {
+  display: inline-block;
+  color: #10553e;
+  text-decoration: underline;
+  font-weight: bold;
+  margin-top: 12px;
+}
+.poster p {
+  font-size: 14px;
+  margin-bottom: 0;
+}
+.posterTitle {
+  display: block;
+  margin-top: 4px;
+  color: #16597a;
+}
+@media (max-width: 720px) {
+  .switchBar:has(.validate) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .switchBar:has(.validate) h1 {
+    grid-column: 1/-1;
+  }
+  .switchBar:has(.validate) button {
+    height: 100%;
+    min-height: 44px;
   }
 }

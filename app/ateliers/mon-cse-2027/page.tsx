@@ -127,7 +127,7 @@ export default function Programme() {
     if (dialog.current) dialog.current.scrollTop = 0;
   }
   function undated(c: Card) {
-    return c.event || (pick === -1 && c.key === 'custom');
+    return c.event && pick === null;
   }
   function create(c: Card) {
     editor({
@@ -178,34 +178,74 @@ export default function Programme() {
       });
     drag.current = '';
   }
+  function removeEntry(e: Entry) {
+    const date =
+      e.month < 0
+        ? 'sans date'
+        : [e.day, months[e.month]].filter(Boolean).join(' ');
+    if (
+      !window.confirm(
+        'Supprimer uniquement « ' + e.name + ' » (' + date + ') ?',
+      )
+    )
+      return;
+    update({ items: p.items.filter((item) => item.id !== e.id) });
+    dialog.current?.close();
+  }
   function entry(e: Entry) {
     const c = cards.find((c) => c.key === e.key);
     return (
-      <button
-        key={e.id}
-        className={s.item}
-        draggable={e.month >= 0}
-        onDragStart={(ev) => {
-          drag.current = e.id;
-          ev.dataTransfer.setData('text/plain', e.id);
-        }}
-        onDragEnd={() => (drag.current = '')}
-        style={{ borderLeftColor: colors[c?.cat ?? -1] || '#576a64' }}
-        onClick={() => editor(e)}
-      >
-        {e.day && <b>{e.day} · </b>}
-        {e.name}
-      </button>
+      <div key={e.id} className={s.entryRow}>
+        <button
+          type="button"
+          className={s.item}
+          draggable={e.month >= 0}
+          onDragStart={(ev) => {
+            drag.current = e.id;
+            ev.dataTransfer.setData('text/plain', e.id);
+          }}
+          onDragEnd={() => (drag.current = '')}
+          style={{ borderLeftColor: colors[c?.cat ?? -1] || '#576a64' }}
+          onClick={() => editor(e)}
+        >
+          {e.day && <b>{e.day} · </b>}
+          {e.name}
+          {e.poster && <strong className={s.posterTitle}>{e.poster}</strong>}
+          {e.subject && <span>{e.subject}</span>}
+        </button>
+        <button
+          type="button"
+          className={s.remove}
+          aria-label={
+            'Supprimer ' +
+            e.name +
+            ' • ' +
+            (e.month < 0 ? 'Sans date' : (e.day + ' ' + months[e.month]).trim())
+          }
+          title="Supprimer cette activité"
+          onClick={() => removeEntry(e)}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+          </svg>
+        </button>
+      </div>
     );
   }
   function run() {
     update({ checked: true });
     go(3);
   }
-  const available =
-    pick === -1
-      ? [...cards].sort((a, b) => Number(undated(b)) - Number(undated(a)))
-      : cards;
   const occurrences = new Map<string, Entry[]>();
   for (const item of items) {
     const group = occurrences.get(item.key);
@@ -224,7 +264,7 @@ export default function Programme() {
       </span>
     );
   }
-  const visible = available.filter(
+  const visible = cards.filter(
     (c) =>
       (usage === 'all' || occurrences.has(c.key) === (usage === 'used')) &&
       (cat === -2 || cat === c.cat),
@@ -575,10 +615,10 @@ export default function Programme() {
             <div className={s.library}>
               <aside aria-label="Cartes utilisées par catégorie">
                 <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
-                  Toutes les catégories {counter(available)}
+                  Toutes les catégories {counter(cards)}
                 </button>
                 {categories.map((name, i) => {
-                  const group = available.filter((c) => c.cat === i);
+                  const group = cards.filter((c) => c.cat === i);
                   return (
                     group.length > 0 && (
                       <button
@@ -617,12 +657,16 @@ export default function Programme() {
                       {used && (
                         <div className={s.usage}>
                           <strong>
-                            ✓ {c.event ? 'Déjà préparée' : 'Déjà programmée'} ·{' '}
-                            {entries.length} fois
+                            ✓{' '}
+                            {entries.every((e) => e.month < 0)
+                              ? 'Déjà préparée'
+                              : 'Déjà programmée'}{' '}
+                            · {entries.length} fois
                           </strong>
-                          {!c.event && <span>{dates.join(' · ')}</span>}
+                          <span>{dates.join(' · ')}</span>
                         </div>
                       )}
+                      {entries.filter((e) => e.month < 0).map(entry)}
                       <details>
                         <summary>Fiche pratique</summary>
                         <b>{c.rule}</b>
@@ -631,13 +675,15 @@ export default function Programme() {
                       </details>
                       <button onClick={() => create(c)}>
                         ＋{' '}
-                        {undated(c)
-                          ? used
-                            ? 'Préparer un autre événement'
-                            : 'Préparer'
-                          : used
-                            ? 'Ajouter une nouvelle date'
-                            : 'Ajouter au calendrier'}
+                        {c.key === 'poster'
+                          ? 'Préparer'
+                          : undated(c)
+                            ? used
+                              ? 'Préparer un autre événement'
+                              : 'Préparer'
+                            : used
+                              ? 'Ajouter une nouvelle date'
+                              : 'Ajouter au calendrier'}
                       </button>
                     </section>
                   );
@@ -665,7 +711,7 @@ export default function Programme() {
               <h1>Mon calendrier 2027</h1>
               <button onClick={() => go(1)}>← Retour à la programmation</button>
               <button
-                className={s.primary}
+                className={s.validate}
                 disabled={!current.length}
                 onClick={() => {
                   update({ calendarReady: true });
@@ -687,36 +733,29 @@ export default function Programme() {
               pouvez aussi la glisser vers un autre mois.
             </p>
             <div className={s.calendar}>
-              {months.map((m, i) => (
-                <section
-                  key={m}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    drop(i);
-                  }}
-                >
-                  <button className={s.month} onClick={() => browse(i)}>
-                    {m}
-                    <span>＋</span>
-                  </button>
-                  {current.filter((e) => e.month === i).map(entry)}
-                </section>
-              ))}
+              {months.map((m, i) => {
+                const scheduled = current.filter((e) => e.month === i);
+                return (
+                  <section
+                    key={m}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      drop(i);
+                    }}
+                  >
+                    <button className={s.month} onClick={() => browse(i)}>
+                      {m}
+                      {scheduled.length > 0 && (
+                        <b className={s.count}>{scheduled.length}</b>
+                      )}
+                      <span>＋</span>
+                    </button>
+                    {scheduled.map(entry)}
+                  </section>
+                );
+              })}
             </div>
-            <section>
-              <div className={s.bar}>
-                <h2>Événements à anticiper</h2>
-                <button onClick={() => browse(-1)}>
-                  ＋ Préparer un événement
-                </button>
-              </div>
-              <p>
-                Décrivez les circonstances et les réactions à prévoir, sans
-                fixer de date.
-              </p>
-              {items.filter((e) => e.month < 0).map(entry)}
-            </section>
           </>
         )}
         {tab === 3 && (
@@ -778,11 +817,10 @@ export default function Programme() {
         )}
         {tab === 4 && (
           <section>
-            <small>DOCUMENT DE TRAVAIL • PDF PAYSAGE</small>
+            <small>PDF PAYSAGE • 2 PAGES</small>
             <h1>{p.company || 'Mon CSE en action'} · 2027</h1>
             <p>
-              {sizes[p.size]} • {current.length} activité(s) •{' '}
-              {items.length - current.length} événement(s) à anticiper
+              {sizes[p.size]} • {current.length} activité(s) au calendrier
             </p>
             {!p.checked ? (
               <>
@@ -792,14 +830,16 @@ export default function Programme() {
             ) : (
               <>
                 <h2>Programme annuel</h2>
-                {items.map((e) => (
+                {current.map((e) => (
                   <p key={e.id}>
                     <b>{when(e)}</b> · {e.name}
+                    {e.poster && ' — ' + e.poster}
                   </p>
                 ))}
                 <p>
-                  {pending.length} point(s) à reprendre. Le document comprend
-                  les fiches détaillées, la vérification et les références.
+                  {pending.length} point(s) à reprendre. La première page
+                  regroupe les activités programmées par mois. La seconde
+                  présente la vérification du programme.
                 </p>
                 <button
                   className={s.primary}
@@ -869,6 +909,30 @@ export default function Programme() {
                 ×
               </button>
             </div>
+            {edit.key === 'poster' && (
+              <div className={s.poster}>
+                <label>
+                  Nom de l’affiche INRS
+                  <input
+                    value={edit.poster ?? ''}
+                    onChange={(e) => open({ ...edit, poster: e.target.value })}
+                    placeholder="Titre ou référence de l’affiche"
+                  />
+                </label>
+                <a
+                  href="https://www.inrs.fr/publications/affiches"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Consulter les affiches de l’INRS ↗
+                </a>
+                <p>
+                  Pour faire vivre l’affichage, prévoyez son renouvellement.
+                  Vous pourrez changer le titre de chaque affiche depuis le
+                  calendrier.
+                </p>
+              </div>
+            )}
             {edit.key === 'custom' && (
               <label>
                 Intitulé
@@ -880,55 +944,61 @@ export default function Programme() {
                 />
               </label>
             )}
-            {edit.month >= 0 ? (
-              <div className={s.grid}>
-                <label>
-                  Mois
-                  <select
-                    value={edit.month}
-                    onChange={(e) =>
-                      open({ ...edit, month: +e.target.value, day: '' })
-                    }
-                  >
-                    {months.map((m, i) => (
-                      <option key={m} value={i}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Jour facultatif
-                  <input
-                    type="number"
-                    min={1}
-                    max={days(edit.month)}
-                    value={edit.day}
-                    onChange={(e) => open({ ...edit, day: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Répéter jusqu’en décembre
-                  <select
-                    value={repeat}
-                    onChange={(e) => cycle(+e.target.value)}
-                  >
-                    {[
-                      'Une seule fois',
-                      'Chaque mois',
-                      'Tous les 2 mois',
-                      'Tous les 3 mois',
-                    ].map((m, i) => (
-                      <option key={m} value={i}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : (
-              <p>Selon événement • Sans date</p>
-            )}
+            <div className={s.grid}>
+              <label>
+                Mois
+                <select
+                  value={edit.month}
+                  onChange={(e) => {
+                    cycle(0);
+                    open({ ...edit, month: +e.target.value, day: '' });
+                  }}
+                >
+                  {(edit.month < 0 ||
+                    edit.key === 'custom' ||
+                    cards.find((c) => c.key === edit.key)?.event) && (
+                    <option value={-1}>Sans date</option>
+                  )}
+                  {months.map((m, i) => (
+                    <option key={m} value={i}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {edit.month >= 0 && (
+                <>
+                  <label>
+                    Jour facultatif
+                    <input
+                      type="number"
+                      min={1}
+                      max={days(edit.month)}
+                      value={edit.day}
+                      onChange={(e) => open({ ...edit, day: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Répéter jusqu’en décembre
+                    <select
+                      value={repeat}
+                      onChange={(e) => cycle(+e.target.value)}
+                    >
+                      {[
+                        'Une seule fois',
+                        'Chaque mois',
+                        'Tous les 2 mois',
+                        'Tous les 3 mois',
+                      ].map((m, i) => (
+                        <option key={m} value={i}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+            </div>
             {repeat > 0 && (
               <p>
                 Les occurrences sont indépendantes. Si le jour choisi n’existe
@@ -938,7 +1008,9 @@ export default function Programme() {
             <div className={s.grid}>
               {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
                 <label key={k}>
-                  {fields[k]}
+                  {edit.key === 'poster' && k === 'subject'
+                    ? 'Lieu d’affichage et public visé'
+                    : fields[k]}
                   <textarea
                     rows={2}
                     value={edit[k]}
@@ -959,17 +1031,7 @@ export default function Programme() {
                   >
                     Dupliquer
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm('Supprimer cette activité ?')) {
-                        update({
-                          items: p.items.filter((i) => i.id !== edit.id),
-                        });
-                        dialog.current?.close();
-                      }
-                    }}
-                  >
+                  <button type="button" onClick={() => removeEntry(edit)}>
                     Supprimer
                   </button>
                 </>

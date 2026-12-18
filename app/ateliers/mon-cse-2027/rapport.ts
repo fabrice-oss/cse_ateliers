@@ -1,174 +1,245 @@
 import { jsPDF } from 'jspdf';
 import {
   type Plan,
+  colors,
   credit,
-  fields,
-  months,
-  sorted,
-  when,
-  review,
-  statuses,
-  frame,
-  sizes,
   library,
+  months,
+  review,
+  sizes,
   source,
-  topics,
+  statuses,
 } from './programme';
-export function pdf(p: Plan) {
+
+const green = '#103E34',
+  ink = '#15372E',
+  muted = '#46645D',
+  lime = '#DFF16A';
+const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+// Use vector text throughout so that even a crowded month stays sharp when zoomed.
+export function buildReport(p: Plan) {
   const doc = new jsPDF({
     orientation: 'landscape',
-    unit: 'mm',
-    format: 'a4',
+    unit: 'pt',
+    format: 'a1',
     compress: true,
   });
   doc.setProperties({
     author: 'Fabrice Avrila pour FORMOZ',
     title: 'Mon CSE en action 2027',
   });
-  let page = 0,
-    y = 0,
-    title = '';
-  const green = '#103e34';
-  function header(t: string) {
-    title = t;
-    if (page++) doc.addPage();
-    doc
-      .setFillColor(green)
-      .rect(0, 0, 297, 29, 'F')
-      .setTextColor('#e2f578')
-      .setFont('helvetica', 'bold')
-      .setFontSize(10)
-      .text('09    /    MON CSE EN ACTION     2027', 12, 9);
-    doc.setFontSize(20).setTextColor('#ffffff').text(t, 12, 22);
-    doc
-      .setTextColor(green)
-      .setFontSize(10)
-      .text(credit, 12, 202)
-      .text(String(page), 284, 202, { align: 'right' });
-    y = 35;
+  const { width: w, height: h } = doc.internal.pageSize;
+  const margin = 40,
+    inner = w - 2 * margin,
+    gap = 16,
+    top = 152,
+    bottom = h - 62;
+  const font = (size: number, bold = false) =>
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size);
+  function label(
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    color = ink,
+    bold = false,
+    right = false,
+  ) {
+    font(size, bold)
+      .setTextColor(color)
+      .text(text, x, y, { align: right ? 'right' : 'left' });
   }
-  function row(values: string[], widths = [68, 205], shade = '#eef4ef') {
-    const parts = values.map(
-      (v, i) =>
-        doc
-          .setFont('helvetica', i ? 'normal' : 'bold')
-          .setFontSize(11)
-          .splitTextToSize(
-            (v || '—').replace(/[\u202f\u00a0]/g, ' '),
-            widths[i] - 8,
-          ) as string[],
-    );
-    const len = Math.max(...parts.map((a) => a.length));
-    for (let start = 0; start < len;) {
-      if (y + Math.min(155, 6 + 5 * (len - start)) > 193) header(title);
-      const take = Math.min(30, len - start),
-        height = 6 + 5 * take;
-      let x = 12;
-      parts.forEach((lines, i) => {
-        doc
-          .setFillColor(i ? '#fbfcfa' : shade)
-          .setDrawColor('#d7e1db')
-          .rect(x, y, widths[i], height, 'FD');
-        doc
-          .setFont('helvetica', i ? 'normal' : 'bold')
-          .setTextColor(green)
-          .setFontSize(11);
-        doc.text(lines.slice(start, start + take), x + 4, y + 6.5, {
-          lineHeightFactor: 1.25,
-        });
-        x += widths[i];
-      });
-      y += height;
-      start += take;
+  function wrap(
+    text: string,
+    width: number,
+    size: number,
+    bold = false,
+  ): string[] {
+    return font(size, bold).splitTextToSize(clean(text), width);
+  }
+  // Measure actual wrapped lines, adapting the type size without dropping rows.
+  function fit(max: number, fits: (size: number) => boolean) {
+    if (fits(max)) return max;
+    let low = 0,
+      high = max;
+    for (let i = 0; i < 18; i++) {
+      const mid = (low + high) / 2;
+      if (fits(mid)) low = mid;
+      else high = mid;
     }
+    return low;
   }
-  const items = sorted(p);
-  header('Programme annuel du CSE');
-  row(['Entreprise', p.company || 'Nom non renseigné']);
-  row(['Profil', sizes[p.size]]);
-  row(['CSSCT', p.commission]);
-  if (p.size)
-    row([
-      'Accords',
-      'Réunions — ' + p.agreement + ' • Consultations — ' + p.consult,
-    ]);
-  frame(p).forEach((r) => row(r));
-  if (p.size)
-    topics.forEach((t, i) =>
-      row([
-        t,
-        p.consult === 'Non'
-          ? 'Chaque année'
-          : p.consult !== 'Oui'
-            ? 'Accord à vérifier'
-            : (p.cycles[i]
-                ? p.cycles[i] + ' an(s)'
-                : 'Périodicité à vérifier') +
-              (p.years[i]
-                ? ' • Dernière consultation en ' + p.years[i]
-                : ' • Dernière année inconnue'),
-      ]),
+  const planned = p.items
+    .filter((e) => e.month >= 0)
+    .sort((a, b) => (Number(a.day) || 32) - (Number(b.day) || 32));
+  function header(title: string, page: number) {
+    doc.setFillColor('#EFF4F1').rect(0, 0, w, h, 'F');
+    doc.setFillColor(green).rect(0, 0, w, top - 22, 'F');
+    label('MON CSE EN ACTION     /     2027', margin, 43, 22, lime, true);
+    label(title, margin, 99, 49, '#FFFFFF', true);
+    const company = clean(p.company) || 'Programme des élus du CSE';
+    const size = fit(
+      32,
+      (n) => font(n, true).getTextWidth(company) < inner * 0.46,
     );
-  row([
-    'Portée',
-    'Projet à discuter avec le CSE. Vérifier les règles en vigueur en 2027, les accords et les particularités de votre établissement.',
-  ]);
-  header('Calendrier 2027');
-  months.forEach((m, i) =>
-    row(
-      [
-        m,
-        items
-          .filter((e) => e.month === i)
-          .map((e) => (e.day ? e.day + ' • ' : '') + e.name)
-          .join('\n'),
-      ],
-      [42, 231],
-    ),
+    label(company, w - margin, 55, size, '#FFFFFF', true, true);
+    label(
+      sizes[p.size] +
+        '    /    ' +
+        planned.length +
+        ' activité' +
+        (planned.length === 1 ? '' : 's') +
+        ' au calendrier',
+      w - margin,
+      96,
+      24,
+      lime,
+      false,
+      true,
+    );
+    label(credit, margin, h - 22, 20, muted, true);
+    label(page + ' / 2', w - margin, h - 22, 20, green, true, true);
+  }
+  header('Calendrier annuel 2027', 1);
+  const palette = new Map(
+    library(p).map((c) => [c.key, colors[c.cat] || green]),
   );
-  for (const q of [0, 1, 2, 3, -1]) {
-    const group = items.filter((e) => Math.floor(e.month / 3) === q);
-    if (!group.length && q !== -1) continue;
-    header(
-      q === -1
-        ? 'Événements à anticiper'
-        : 'Fiches des activités • Trimestre ' + (q + 1),
+  const cw = (inner - 2 * gap) / 3,
+    ch = (bottom - top - 3 * gap) / 4;
+  months.forEach((month, i) => {
+    const x = margin + (i % 3) * (cw + gap),
+      y = top + Math.floor(i / 3) * (ch + gap);
+    const group = planned.filter((e) => e.month === i);
+    doc.setFillColor('#FFFFFF').rect(x, y, cw, ch, 'F');
+    doc.setFillColor('#1A5547').rect(x, y, cw, 55, 'F');
+    label(String(i + 1).padStart(2, '0'), x + 17, y + 37, 24, lime, true);
+    label(month, x + 70, y + 38, 31, '#FFFFFF', true);
+    label(
+      group.length + ' activité' + (group.length === 1 ? '' : 's'),
+      x + cw - 17,
+      y + 36,
+      20,
+      '#FFFFFF',
+      false,
+      true,
     );
-    if (!group.length) row(['Préparation', 'Aucun événement renseigné.']);
-    group.forEach((e) => {
-      const notes = (Object.keys(fields) as (keyof typeof fields)[])
-        .filter((k) => e[k])
-        .map((k) => fields[k] + ' — ' + e[k]);
-      row([when(e), [e.name, ...notes].join('\n')]);
+    if (!group.length) {
+      label('Aucune activité programmée', x + 19, y + 101, 22, muted);
+      return;
+    }
+    const rows = group.map((e) => ({
+      day: e.day ? e.day.padStart(2, '0') : '—',
+      text: [e.name, e.poster, e.subject].filter(Boolean).join(' — '),
+      color: palette.get(e.key) || green,
+    }));
+    const space = ch - 68;
+    function layout(size: number) {
+      return rows.map((row) => {
+        const lines = wrap(row.text, cw - 96, size);
+        return { ...row, lines, height: size * (1.22 * lines.length + 0.52) };
+      });
+    }
+    const size = fit(
+      27,
+      (n) => layout(n).reduce((sum, r) => sum + r.height, 0) <= space,
+    );
+    let yy = y + 61;
+    layout(size).forEach((r, j) => {
+      if (j % 2) doc.setFillColor('#F2F6F4').rect(x, yy, cw, r.height, 'F');
+      doc
+        .setFillColor(r.color)
+        .rect(x + 12, yy + 0.23 * size, 5, r.height - 0.46 * size, 'F');
+      label(r.day, x + 27, yy + size * 1.18, size * 0.92, r.color, true);
+      font(size)
+        .setTextColor(ink)
+        .text(r.lines, x + 72, yy + size * 1.18, { lineHeightFactor: 1.22 });
+      yy += r.height;
+    });
+  });
+  label('—   Jour à préciser', w / 2, h - 22, 20, muted);
+  doc.addPage();
+  header('Vérification du programme', 2);
+  const checks = review(p);
+  const shades = ['#D6EFDE', '#FFDBD0', '#FFF0C9', '#E2E6F4'];
+  const widths = [0.145, 0.28, 0.455, 0.12].map((f) => inner * f);
+  const titles = [
+    'État',
+    'Point de contrôle',
+    'Constat et suite à donner',
+    'Référence',
+  ];
+  const band = (inner - 3 * gap) / 4;
+  statuses.forEach((status, i) => {
+    const x = margin + i * (band + gap);
+    doc.setFillColor(shades[i]).rect(x, top, band, 85, 'F');
+    label(status, x + 22, top + 53, 28, ink, true);
+    label(
+      String(checks.filter((c) => c.status === i).length),
+      x + band - 22,
+      top + 56,
+      38,
+      ink,
+      true,
+      true,
+    );
+  });
+  let y = top + 105;
+  doc.setFillColor(green).rect(margin, y, inner, 65, 'F');
+  let x = margin;
+  titles.forEach((t, i) => {
+    label(t, x + 16, y + 42, 25, '#FFFFFF', true);
+    x += widths[i];
+  });
+  y += 65;
+  const room = bottom - y - 55;
+  function table(n: number) {
+    return checks.map((c) => {
+      const cells = [statuses[c.status], c.name, c.detail, c.ref || '—'].map(
+        (t, j) => wrap(t, widths[j] - 42, n, j < 2),
+      );
+      return {
+        cells,
+        height: n * (1.22 * Math.max(...cells.map((a) => a.length)) + 0.7),
+        ...c,
+      };
     });
   }
-  header('Vérification du programme');
-  const checks = review(p);
-  checks.forEach((c) =>
-    row(
-      [statuses[c.status], c.name, c.detail + (c.ref ? ' • ' + c.ref : '')],
-      [38, 75, 160],
-      ['#d6efde', '#ffdbd0', '#fff0c9', '#e2e6f4'][c.status],
-    ),
+  const size = fit(
+    27,
+    (n) => table(n).reduce((sum, r) => sum + r.height, 0) <= room,
   );
-  header('Points à reprendre et références');
-  const todo = checks.filter((c) => c.status);
-  row([
-    'À discuter',
-    todo.map((c) => c.name).join('\n') ||
-      'Aucun point signalé par les contrôles pédagogiques.',
-  ]);
-  const refs = new Set([
-    ...checks.map((c) => c.ref),
-    ...library(p)
-      .filter((c) => items.some((e) => e.key === c.key))
-      .map((c) => c.ref),
-    'R4121-2',
-  ]);
-  for (const ref of refs)
-    if (ref) {
-      row([ref, 'Consulter le Code du travail en ligne']);
-      doc.link(12, y - 11, 273, 11, { url: source(ref) });
-    }
-  doc.save('Mon-CSE-en-action-2027.pdf');
+  const rows = table(size);
+  const extra =
+    (room - rows.reduce((sum, r) => sum + r.height, 0)) / rows.length;
+  rows.forEach((r, i) => {
+    const height = r.height + extra;
+    doc
+      .setFillColor(i % 2 ? '#F8FBFA' : '#FFFFFF')
+      .rect(margin, y, inner, height, 'F');
+    doc.setFillColor(shades[r.status]).rect(margin, y, widths[0], height, 'F');
+    x = margin;
+    r.cells.forEach((lines, j) => {
+      const baseline =
+        y + height / 2 + size * (0.34 - (lines.length - 1) * 0.61);
+      font(size, j < 2)
+        .setTextColor(j === 3 ? green : ink)
+        .text(lines, x + 16, baseline, { lineHeightFactor: 1.22 });
+      if (j === 3 && r.ref)
+        doc.link(x, y, widths[j], height, { url: source(r.ref) });
+      x += widths[j];
+    });
+    y += height;
+  });
+  label(
+    'Contrôle pédagogique à compléter selon les accords, les situations particulières et les textes applicables en 2027.',
+    margin,
+    bottom - 9,
+    22,
+    muted,
+  );
+  return doc;
+}
+export function pdf(p: Plan) {
+  buildReport(p).save('Mon-CSE-en-action-2027.pdf');
 }
