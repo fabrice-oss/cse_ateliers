@@ -53,8 +53,6 @@ export default function Programme() {
   const [tab, select] = useState(0);
   const [usage, setUsage] = useState<'all' | 'used' | 'unused'>('all');
   const [cat, filter] = useState(-2);
-  const [search, query] = useState('');
-  const [events, showEvents] = useState(false);
   const [pick, choose] = useState<number | null>(null);
   const [edit, open] = useState<Entry | null>(null);
   const [repeat, cycle] = useState(0);
@@ -121,8 +119,6 @@ export default function Programme() {
     choose(month);
     setUsage('all');
     filter(-2);
-    query('');
-    showEvents(month === -1);
   }
   function editor(entry: Entry) {
     open(entry);
@@ -130,11 +126,14 @@ export default function Programme() {
     dialog.current?.showModal();
     if (dialog.current) dialog.current.scrollTop = 0;
   }
-  function create(c: Card, m = pick ?? 0) {
+  function undated(c: Card) {
+    return c.event || (pick === -1 && c.key === 'custom');
+  }
+  function create(c: Card) {
     editor({
       key: c.key,
       name: c.key === 'custom' ? '' : c.name,
-      month: c.event || events ? -1 : m,
+      month: undated(c) ? -1 : Math.max(0, pick ?? 0),
       id: '',
       day: '',
       subject: '',
@@ -204,13 +203,12 @@ export default function Programme() {
     update({ checked: true });
     go(3);
   }
-  const available = cards.filter(
-    (c) => c.event === events || c.key === 'custom',
-  );
-  // The custom card belongs to both lists. Keep dated and undated entries separate.
+  const available =
+    pick === -1
+      ? [...cards].sort((a, b) => Number(undated(b)) - Number(undated(a)))
+      : cards;
   const occurrences = new Map<string, Entry[]>();
   for (const item of items) {
-    if (item.month < 0 !== events) continue;
     const group = occurrences.get(item.key);
     if (group) group.push(item);
     else occurrences.set(item.key, [item]);
@@ -230,8 +228,7 @@ export default function Programme() {
   const visible = available.filter(
     (c) =>
       (usage === 'all' || occurrences.has(c.key) === (usage === 'used')) &&
-      (cat === -2 || cat === c.cat) &&
-      c.name.toLowerCase().includes(search.trim().toLowerCase()),
+      (cat === -2 || cat === c.cat),
   );
   const current = items.filter((e) => e.month >= 0);
   const verify = (
@@ -546,64 +543,33 @@ export default function Programme() {
           <>
             <div className={s.bar}>
               <h1>Programmation</h1>
-              <button disabled={unlocked < 2} onClick={() => go(2)}>
-                Calendrier ({current.length}) →
-              </button>
-            </div>
-            {!events && pick !== null && pick >= 0 && (
-              <div className={s.destination}>
-                Ajouter une activité en {months[pick].toLowerCase()} 2027
+              <div
+                className={s.filters}
+                role="group"
+                aria-label="Filtrer selon l’utilisation"
+              >
+                {(['all', 'used', 'unused'] as const).map((value, i) => (
+                  <button
+                    key={value}
+                    aria-pressed={usage === value}
+                    onClick={() => setUsage(value)}
+                  >
+                    {
+                      [
+                        'Toutes les activités',
+                        'Déjà programmées',
+                        'Non programmées',
+                      ][i]
+                    }
+                  </button>
+                ))}
               </div>
+            </div>
+            {pick !== null && pick >= 0 && (
+              <p className={s.destination}>
+                Ajouter une activité en {months[pick].toLowerCase()} 2027
+              </p>
             )}
-            <div className={s.bar}>
-              {['À programmer', 'Selon événement'].map((v, i) => (
-                <button
-                  key={v}
-                  aria-pressed={events === !!i}
-                  onClick={() => {
-                    showEvents(!!i);
-                    setUsage('all');
-                    filter(-2);
-                    query('');
-                  }}
-                >
-                  {v}
-                </button>
-              ))}
-              <input
-                aria-label="Rechercher une activité"
-                placeholder="Rechercher une activité…"
-                value={search}
-                onChange={(e) => query(e.target.value)}
-              />
-            </div>
-            <div
-              className={s.filters}
-              role="group"
-              aria-label="Filtrer selon l’utilisation"
-            >
-              {(['all', 'used', 'unused'] as const).map((value, i) => (
-                <button
-                  key={value}
-                  aria-pressed={usage === value}
-                  onClick={() => setUsage(value)}
-                >
-                  {
-                    (events
-                      ? [
-                          'Toutes les activités',
-                          'Déjà préparées',
-                          'Non préparées',
-                        ]
-                      : [
-                          'Toutes les activités',
-                          'Déjà programmées',
-                          'Non programmées',
-                        ])[i]
-                  }
-                </button>
-              ))}
-            </div>
             <div className={s.library}>
               <aside aria-label="Cartes utilisées par catégorie">
                 <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
@@ -632,7 +598,7 @@ export default function Programme() {
                   const used = entries.length > 0;
                   const dates = Array.from(
                     new Set(entries.map((e) => e.month)),
-                  ).map((m) => months[m]);
+                  ).map((m) => (m < 0 ? 'Sans date' : months[m]));
                   return (
                     <section
                       key={c.key}
@@ -641,15 +607,18 @@ export default function Programme() {
                         borderTop: '4px solid ' + (colors[c.cat] || '#364940'),
                       }}
                     >
-                      <small>{categories[c.cat] || 'Sur mesure'}</small>
+                      <small>
+                        {categories[c.cat] || 'Sur mesure'}
+                        {undated(c) && ' · Sans date'}
+                      </small>
                       <h3>{c.name}</h3>
                       {used && (
                         <div className={s.usage}>
                           <strong>
-                            ✓ {events ? 'Déjà préparée' : 'Déjà programmée'} ·{' '}
+                            ✓ {c.event ? 'Déjà préparée' : 'Déjà programmée'} ·{' '}
                             {entries.length} fois
                           </strong>
-                          {!events && <span>{dates.join(' · ')}</span>}
+                          {!c.event && <span>{dates.join(' · ')}</span>}
                         </div>
                       )}
                       <details>
@@ -660,7 +629,7 @@ export default function Programme() {
                       </details>
                       <button onClick={() => create(c)}>
                         ＋{' '}
-                        {events
+                        {undated(c)
                           ? used
                             ? 'Préparer un autre événement'
                             : 'Préparer'
@@ -678,7 +647,6 @@ export default function Programme() {
                       onClick={() => {
                         setUsage('all');
                         filter(-2);
-                        query('');
                       }}
                     >
                       Réinitialiser les filtres

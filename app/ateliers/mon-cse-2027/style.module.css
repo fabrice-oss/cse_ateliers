@@ -229,10 +229,6 @@
 .bar :is(h1, h2) {
   margin-right: auto;
 }
-.bar input {
-  max-width: 320px;
-  margin: 0 0 0 auto;
-}
 .foot {
   justify-content: space-between;
   color: #50685d;
@@ -426,26 +422,20 @@
   .stats strong {
     font-size: 17px;
   }
-  .bar input {
-    max-width: none;
-  }
   .page dialog {
     padding: 4px 16px;
   }
 }
-.destination {
-  background: #103e34;
-  color: #fff;
-  font-size: 17px;
-  padding: 14px 20px;
-  border-radius: 10px;
+.wrap .destination {
+  color: #135942;
+  font-weight: 600;
+  margin: 0;
 }
 .filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid #d7e1da;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: 100%;
 }
 .filters button {
   border-radius: 24px;
@@ -495,8 +485,17 @@
   }
 }
 @media (max-width: 720px) {
+  .filters {
+    width: 100%;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .filters button {
-    padding: 9px 12px;
-    font-size: 13px;
+    padding: 6px 3px;
+    min-height: 44px;
+    font-size: clamp(11px, 3.2vw, 13px);
+    line-height: 1.2;
+    text-wrap: balance;
   }
 }
