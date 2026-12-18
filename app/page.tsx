@@ -197,8 +197,8 @@ export default function Home() {
   return (
     <main id="top" className={styles.home}>
       <header className={styles.mast}>
-        <div><span className="brand-mark">CSE</span>Les ateliers du CSE</div>
-        <span>Fabrice Avrila</span>
+        <div><span className="brand-mark">CSE</span>Ateliers formations CSE</div>
+        <span>Par Fabrice Avrila</span>
       </header>
       <section className={styles.library} id="ateliers">
         <p className={styles.kicker}>Votre session de formation</p>
