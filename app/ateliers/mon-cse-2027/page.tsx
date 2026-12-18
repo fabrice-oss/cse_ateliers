@@ -51,6 +51,7 @@ export default function Programme() {
   const [p, set] = useState<Plan>(fresh);
   const [offline, warn] = useState(false);
   const [tab, select] = useState(0);
+  const [usage, setUsage] = useState<'all' | 'used' | 'unused'>('all');
   const [cat, filter] = useState(-2);
   const [search, query] = useState('');
   const [events, showEvents] = useState(false);
@@ -118,6 +119,7 @@ export default function Programme() {
   function browse(month: number | null = null) {
     go(1);
     choose(month);
+    setUsage('all');
     filter(-2);
     query('');
     showEvents(month === -1);
@@ -202,9 +204,32 @@ export default function Programme() {
     update({ checked: true });
     go(3);
   }
-  const visible = cards.filter(
+  const available = cards.filter(
+    (c) => c.event === events || c.key === 'custom',
+  );
+  // The custom card belongs to both lists. Keep dated and undated entries separate.
+  const occurrences = new Map<string, Entry[]>();
+  for (const item of items) {
+    if (item.month < 0 !== events) continue;
+    const group = occurrences.get(item.key);
+    if (group) group.push(item);
+    else occurrences.set(item.key, [item]);
+  }
+  function counter(group: Card[]) {
+    const used = group.filter((c) => occurrences.has(c.key)).length;
+    return (
+      <span
+        className={s.count}
+        data-used={used > 0}
+        aria-label={used + ' cartes utilisées sur ' + group.length}
+      >
+        {used}/{group.length}
+      </span>
+    );
+  }
+  const visible = available.filter(
     (c) =>
-      (c.event === events || c.key === 'custom') &&
+      (usage === 'all' || occurrences.has(c.key) === (usage === 'used')) &&
       (cat === -2 || cat === c.cat) &&
       c.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -520,17 +545,16 @@ export default function Programme() {
         {tab === 1 && (
           <>
             <div className={s.bar}>
-              <h1>
-                {pick === null
-                  ? 'Programmation'
-                  : pick === -1
-                    ? 'Préparer un événement'
-                    : 'Ajouter en ' + months[pick].toLowerCase()}
-              </h1>
+              <h1>Programmation</h1>
               <button disabled={unlocked < 2} onClick={() => go(2)}>
                 Calendrier ({current.length}) →
               </button>
             </div>
+            {!events && pick !== null && pick >= 0 && (
+              <div className={s.destination}>
+                Ajouter une activité en {months[pick].toLowerCase()} 2027
+              </div>
+            )}
             <div className={s.bar}>
               {['À programmer', 'Selon événement'].map((v, i) => (
                 <button
@@ -538,7 +562,7 @@ export default function Programme() {
                   aria-pressed={events === !!i}
                   onClick={() => {
                     showEvents(!!i);
-                    choose(null);
+                    setUsage('all');
                     filter(-2);
                     query('');
                   }}
@@ -553,14 +577,42 @@ export default function Programme() {
                 onChange={(e) => query(e.target.value)}
               />
             </div>
-            <div className={s.library}>
-              <aside>
-                <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
-                  Toutes les activités
+            <div
+              className={s.filters}
+              role="group"
+              aria-label="Filtrer selon l’utilisation"
+            >
+              {(['all', 'used', 'unused'] as const).map((value, i) => (
+                <button
+                  key={value}
+                  aria-pressed={usage === value}
+                  onClick={() => setUsage(value)}
+                >
+                  {
+                    (events
+                      ? [
+                          'Toutes les activités',
+                          'Déjà préparées',
+                          'Non préparées',
+                        ]
+                      : [
+                          'Toutes les activités',
+                          'Déjà programmées',
+                          'Non programmées',
+                        ])[i]
+                  }
                 </button>
-                {categories.map(
-                  (name, i) =>
-                    cards.some((c) => c.cat === i && c.event === events) && (
+              ))}
+            </div>
+            <div className={s.library}>
+              <aside aria-label="Cartes utilisées par catégorie">
+                <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
+                  Toutes les catégories {counter(available)}
+                </button>
+                {categories.map((name, i) => {
+                  const group = available.filter((c) => c.cat === i);
+                  return (
+                    group.length > 0 && (
                       <button
                         key={name}
                         aria-pressed={cat === i}
@@ -568,32 +620,71 @@ export default function Programme() {
                       >
                         <i style={{ background: colors[i] }} />
                         {name}
+                        {counter(group)}
                       </button>
-                    ),
-                )}
+                    )
+                  );
+                })}
               </aside>
               <div className={s.cards}>
-                {visible.map((c) => (
-                  <section
-                    key={c.key}
-                    style={{
-                      borderTop: '4px solid ' + (colors[c.cat] || '#364940'),
-                    }}
-                  >
-                    <small>{categories[c.cat] || 'Sur mesure'}</small>
-                    <h3>{c.name}</h3>
-                    <details>
-                      <summary>Fiche pratique</summary>
-                      <b>{c.rule}</b>
-                      <p>{c.how}</p>
-                      <Reference code={c.ref} />
-                    </details>
-                    <button onClick={() => create(c)}>
-                      ＋ {events ? 'Préparer' : 'Ajouter au calendrier'}
+                {visible.map((c) => {
+                  const entries = occurrences.get(c.key) ?? [];
+                  const used = entries.length > 0;
+                  const dates = Array.from(
+                    new Set(entries.map((e) => e.month)),
+                  ).map((m) => months[m]);
+                  return (
+                    <section
+                      key={c.key}
+                      className={used ? s.used : undefined}
+                      style={{
+                        borderTop: '4px solid ' + (colors[c.cat] || '#364940'),
+                      }}
+                    >
+                      <small>{categories[c.cat] || 'Sur mesure'}</small>
+                      <h3>{c.name}</h3>
+                      {used && (
+                        <div className={s.usage}>
+                          <strong>
+                            ✓ {events ? 'Déjà préparée' : 'Déjà programmée'} ·{' '}
+                            {entries.length} fois
+                          </strong>
+                          {!events && <span>{dates.join(' · ')}</span>}
+                        </div>
+                      )}
+                      <details>
+                        <summary>Fiche pratique</summary>
+                        <b>{c.rule}</b>
+                        <p>{c.how}</p>
+                        <Reference code={c.ref} />
+                      </details>
+                      <button onClick={() => create(c)}>
+                        ＋{' '}
+                        {events
+                          ? used
+                            ? 'Préparer un autre événement'
+                            : 'Préparer'
+                          : used
+                            ? 'Ajouter une nouvelle date'
+                            : 'Ajouter au calendrier'}
+                      </button>
+                    </section>
+                  );
+                })}
+                {!visible.length && (
+                  <div>
+                    <p>Aucune activité ne correspond à ces filtres.</p>
+                    <button
+                      onClick={() => {
+                        setUsage('all');
+                        filter(-2);
+                        query('');
+                      }}
+                    >
+                      Réinitialiser les filtres
                     </button>
-                  </section>
-                ))}
-                {!visible.length && <p>Aucun résultat pour cette recherche.</p>}
+                  </div>
+                )}
               </div>
             </div>
           </>
