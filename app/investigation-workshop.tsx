@@ -178,7 +178,7 @@ const formatDate = (value: string) => value ? new Intl.DateTimeFormat('fr-FR', {
 const short = (value: string, max = 160) => value.trim().length > max ? `${value.trim().slice(0, max - 1)}…` : value.trim() || 'Non renseigné';
 const listOrNone = (values: string[], extra = '') => [...values, extra].filter(Boolean).join(', ') || 'Non renseigné';
 
-const flowEdge = (source: string, target: string, id = `edge-${source}-${target}`): Edge => ({
+const flowEdge = (source: string, target: string, id: string): Edge => ({
   id,
   source,
   target,
@@ -221,10 +221,7 @@ const buildInitialGraph = (facts: Fact[], ultimateLabel: string) => {
     draggable: false,
     deletable: false,
   });
-  return {
-    nodes,
-    edges: shownFacts.map((fact) => flowEdge(fact.id, parentOf.get(fact.id) || DAMAGE_ID)),
-  };
+  return { nodes };
 };
 
 export default function InvestigationWorkshop() {
@@ -270,7 +267,10 @@ export default function InvestigationWorkshop() {
           setGraphNodes(parsed.graphNodes);
           setGraphSeeded(true);
         }
-        if (Array.isArray(parsed.graphEdges)) setGraphEdges(parsed.graphEdges);
+        if (Array.isArray(parsed.graphEdges)) {
+          // Les anciennes liaisons automatiques utilisaient les deux identifiants des faits.
+          setGraphEdges(parsed.graphEdges.filter(edge => edge.id !== `edge-${edge.source}-${edge.target}`));
+        }
         if (parsed.step && parsed.step >= 1 && parsed.step <= TOTAL_STEPS) setStep(parsed.step);
       }
     } catch {
@@ -309,7 +309,6 @@ export default function InvestigationWorkshop() {
     const validIds = new Set(defaults.nodes.map((node) => node.id));
     if (!graphSeeded) {
       setGraphNodes(defaults.nodes);
-      setGraphEdges(defaults.edges);
       setGraphSeeded(true);
       return;
     }
@@ -348,7 +347,7 @@ export default function InvestigationWorkshop() {
     setFacts(exampleFacts);
     const exampleGraph = buildInitialGraph(exampleFacts, exampleData.harmfulEvent);
     setGraphNodes(exampleGraph.nodes);
-    setGraphEdges(exampleGraph.edges);
+    setGraphEdges([]);
     setGraphSeeded(true);
     goToStep(1);
   };
@@ -527,7 +526,7 @@ export default function InvestigationWorkshop() {
       const fallbackGraph = buildInitialGraph(usableFacts, data.harmfulEvent);
       const shownIds = new Set([DAMAGE_ID, ...usableFacts.slice(0, 12).map((fact) => fact.id)]);
       const exportNodes = (graphNodes.length ? graphNodes : fallbackGraph.nodes).filter((node) => shownIds.has(node.id));
-      const exportEdges = (graphEdges.length ? graphEdges : fallbackGraph.edges).filter((edge) => shownIds.has(edge.source) && shownIds.has(edge.target));
+      const exportEdges = graphEdges.filter((edge) => shownIds.has(edge.source) && shownIds.has(edge.target));
       const minX = Math.min(...exportNodes.map((node) => node.position.x));
       const maxX = Math.max(...exportNodes.map((node) => node.position.x));
       const minY = Math.min(...exportNodes.map((node) => node.position.y));
@@ -566,7 +565,7 @@ export default function InvestigationWorkshop() {
       });
 
       const connected = new Set([DAMAGE_ID]);
-      const links = graphEdges.length ? graphEdges : fallbackGraph.edges;
+      const links = graphEdges;
       for (let i = 0; i < usableFacts.length; i++) {
         for (const edge of links) if (connected.has(edge.target)) connected.add(edge.source);
       }
