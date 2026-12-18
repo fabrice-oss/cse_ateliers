@@ -1,41 +1,29 @@
 'use client';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import WorkshopHeader from '../../workshop-header';
 import {
-  categories,
-  colors,
   credit,
-  fields,
   frame,
   fresh,
   library,
   lastOpenTab,
-  months,
   review,
   sizes,
   sorted,
   source,
   statuses,
   topics,
+  hours,
   when,
-  type Entry,
   type Plan,
-  type Card,
 } from './programme';
 import s from './style.module.css';
-import { inspectionThemes, activityTitle } from './inspections';
+import Planner from './planner';
+import { activityTitle } from './inspections';
 import introStyle from '../duerp-2027/atelier.module.css';
-const tabs = [
-  'Mon CSE',
-  'Programmation',
-  'Mon calendrier',
-  'Vérification',
-  'Mon rapport',
-];
+const tabs = ['Mon CSE', 'Programmation', 'Vérification', 'Mon rapport'];
 const choices = ['À vérifier', 'Oui', 'Non'];
 const key = 'tatwin.programme2027.';
-const stamp = () => crypto.randomUUID();
-const days = (month: number) => new Date(2027, month + 1, 0).getDate();
 const options = (values: string[]) =>
   values.map((v) => <option key={v}>{v}</option>);
 function Reference({ code }: { code: string }) {
@@ -52,14 +40,8 @@ export default function Programme() {
   const [p, set] = useState<Plan>(fresh);
   const [offline, warn] = useState(false);
   const [tab, select] = useState(0);
-  const [usage, setUsage] = useState<'all' | 'used' | 'unused'>('all');
-  const [cat, filter] = useState(-2);
-  const [pick, choose] = useState<number | null>(null);
-  const [edit, open] = useState<Entry | null>(null);
-  const [repeat, cycle] = useState(0);
+  const [month, setMonth] = useState(0);
   const [busy, wait] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const drag = useRef('');
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -112,164 +94,12 @@ export default function Programme() {
   const pending = checks.filter((c) => c.status !== 0);
   function go(i: number) {
     select(i);
-    if (i !== 1 && i !== 2) choose(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-  function browse(month: number | null = null) {
-    go(1);
-    choose(month);
-    setUsage('all');
-    filter(-2);
-  }
-  function editor(entry: Entry) {
-    open(entry);
-    cycle(0);
-    dialog.current?.showModal();
-    if (dialog.current) dialog.current.scrollTop = 0;
-  }
-  function undated(c: Card) {
-    return c.event && pick === null;
-  }
-  function create(c: Card) {
-    editor({
-      key: c.key,
-      name: c.key === 'custom' ? '' : c.name,
-      month: undated(c) ? -1 : Math.max(0, pick ?? 0),
-      id: '',
-      day: '',
-      subject: '',
-      people: '',
-      lead: '',
-      time: '',
-      docs: '',
-      result: '',
-      notes: '',
-    });
-  }
-  function save(e: Entry) {
-    const additions: Entry[] = [
-      { ...e, name: e.name.trim(), id: e.id || stamp() },
-    ];
-    if (repeat && e.month >= 0)
-      for (let m = e.month + repeat; m < 12; m += repeat)
-        additions.push({
-          ...e,
-          id: stamp(),
-          month: m,
-          day: Number(e.day) > days(m) ? String(days(m)) : e.day,
-        });
-    const items = e.id
-      ? [
-          ...p.items.map((item) => (item.id === e.id ? additions[0] : item)),
-          ...additions.slice(1),
-        ]
-      : [...p.items, ...additions];
-    update({ items });
-    dialog.current?.close();
-  }
-  function drop(month: number) {
-    const item = items.find((i) => i.id === drag.current);
-    if (item)
-      update({
-        items: p.items.map((e) =>
-          e === item
-            ? { ...e, month, day: Number(e.day) > days(month) ? '' : e.day }
-            : e,
-        ),
-      });
-    drag.current = '';
-  }
-  function removeEntry(e: Entry) {
-    const date =
-      e.month < 0
-        ? 'sans date'
-        : [e.day, months[e.month]].filter(Boolean).join(' ');
-    if (
-      !window.confirm(
-        'Supprimer uniquement « ' + activityTitle(e) + ' » (' + date + ') ?',
-      )
-    )
-      return;
-    update({ items: p.items.filter((item) => item.id !== e.id) });
-    dialog.current?.close();
-  }
-  function entry(e: Entry) {
-    const c = cards.find((c) => c.key === e.key);
-    return (
-      <div key={e.id} className={s.entryRow}>
-        <button
-          type="button"
-          className={s.item}
-          draggable={e.month >= 0}
-          onDragStart={(ev) => {
-            drag.current = e.id;
-            ev.dataTransfer.setData('text/plain', e.id);
-          }}
-          onDragEnd={() => (drag.current = '')}
-          style={{ borderLeftColor: colors[c?.cat ?? -1] || '#576a64' }}
-          onClick={() => editor(e)}
-        >
-          {e.day && <b>{e.day} · </b>}
-          {activityTitle(e)}
-          {e.poster && <strong className={s.posterTitle}>{e.poster}</strong>}
-          {e.subject && <span>{e.subject}</span>}
-        </button>
-        <button
-          type="button"
-          className={s.remove}
-          aria-label={
-            'Supprimer ' +
-            activityTitle(e) +
-            ' • ' +
-            (e.month < 0 ? 'Sans date' : (e.day + ' ' + months[e.month]).trim())
-          }
-          title="Supprimer cette activité"
-          onClick={() => removeEntry(e)}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
-          </svg>
-        </button>
-      </div>
-    );
   }
   function run() {
     update({ checked: true });
-    go(3);
+    go(2);
   }
-  const occurrences = new Map<string, Entry[]>();
-  for (const item of items) {
-    const group = occurrences.get(item.key);
-    if (group) group.push(item);
-    else occurrences.set(item.key, [item]);
-  }
-  function counter(group: Card[]) {
-    const used = group.filter((c) => occurrences.has(c.key)).length;
-    return (
-      <span
-        className={s.count}
-        data-used={used > 0}
-        aria-label={used + ' cartes utilisées sur ' + group.length}
-      >
-        {used}/{group.length}
-      </span>
-    );
-  }
-  const visible = cards.filter(
-    (c) =>
-      (usage === 'all' || occurrences.has(c.key) === (usage === 'used')) &&
-      (cat === -2 || cat === c.cat),
-  );
   const current = items.filter((e) => e.month >= 0);
   const verify = (
     <button className={s.primary} onClick={run}>
@@ -338,7 +168,7 @@ export default function Programme() {
             key={t}
             aria-current={tab === i ? 'step' : undefined}
             disabled={i > unlocked}
-            onClick={() => (i === 1 && tab !== 2 ? browse() : go(i))}
+            onClick={() => go(i)}
           >
             <b>0{i + 1}</b>
             {t}
@@ -569,7 +399,7 @@ export default function Programme() {
                     <button
                       className={s.primary}
                       disabled={unlocked < 1}
-                      onClick={() => browse()}
+                      onClick={() => go(1)}
                     >
                       Commencer ma programmation
                     </button>
@@ -580,186 +410,19 @@ export default function Programme() {
           </>
         )}
         {tab === 1 && (
-          <>
-            <div className={s.switchBar}>
-              <h1>Programmation</h1>
-              <button className={s.primary} onClick={() => go(2)}>
-                Voir mon calendrier ({current.length}) →
-              </button>
-              <div
-                className={s.filters}
-                role="group"
-                aria-label="Filtrer selon l’utilisation"
-              >
-                {(['all', 'used', 'unused'] as const).map((value, i) => (
-                  <button
-                    key={value}
-                    aria-pressed={usage === value}
-                    onClick={() => setUsage(value)}
-                  >
-                    {
-                      [
-                        'Toutes les activités',
-                        'Déjà programmées',
-                        'Non programmées',
-                      ][i]
-                    }
-                  </button>
-                ))}
-              </div>
-            </div>
-            {pick !== null && pick >= 0 && (
-              <p className={s.destination}>
-                Ajouter une activité en {months[pick].toLowerCase()} 2027
-              </p>
-            )}
-            <div className={s.library}>
-              <aside aria-label="Cartes utilisées par catégorie">
-                <button aria-pressed={cat === -2} onClick={() => filter(-2)}>
-                  Toutes les catégories {counter(cards)}
-                </button>
-                {categories.map((name, i) => {
-                  const group = cards.filter((c) => c.cat === i);
-                  return (
-                    group.length > 0 && (
-                      <button
-                        key={name}
-                        aria-pressed={cat === i}
-                        onClick={() => filter(i)}
-                      >
-                        <i style={{ background: colors[i] }} />
-                        {name}
-                        {counter(group)}
-                      </button>
-                    )
-                  );
-                })}
-              </aside>
-              <div className={s.cards}>
-                {visible.map((c) => {
-                  const entries = occurrences.get(c.key) ?? [];
-                  const used = entries.length > 0;
-                  const dates = Array.from(
-                    new Set(entries.map((e) => e.month)),
-                  ).map((m) => (m < 0 ? 'Sans date' : months[m]));
-                  return (
-                    <section
-                      key={c.key}
-                      className={used ? s.used : undefined}
-                      style={{
-                        borderTop: '4px solid ' + (colors[c.cat] || '#364940'),
-                      }}
-                    >
-                      <small>
-                        {categories[c.cat] || 'Sur mesure'}
-                        {undated(c) && ' · Sans date'}
-                      </small>
-                      <h3>{c.name}</h3>
-                      {used && (
-                        <div className={s.usage}>
-                          <strong>
-                            ✓{' '}
-                            {entries.every((e) => e.month < 0)
-                              ? 'Déjà préparée'
-                              : 'Déjà programmée'}{' '}
-                            · {entries.length} fois
-                          </strong>
-                          <span>{dates.join(' · ')}</span>
-                        </div>
-                      )}
-                      {entries.filter((e) => e.month < 0).map(entry)}
-                      <details>
-                        <summary>Fiche pratique</summary>
-                        <b>{c.rule}</b>
-                        <p>{c.how}</p>
-                        <Reference code={c.ref} />
-                      </details>
-                      <button onClick={() => create(c)}>
-                        ＋{' '}
-                        {c.key === 'poster'
-                          ? 'Préparer'
-                          : undated(c)
-                            ? used
-                              ? 'Préparer un autre événement'
-                              : 'Préparer'
-                            : used
-                              ? 'Ajouter une nouvelle date'
-                              : 'Ajouter au calendrier'}
-                      </button>
-                    </section>
-                  );
-                })}
-                {!visible.length && (
-                  <div>
-                    <p>Aucune activité ne correspond à ces filtres.</p>
-                    <button
-                      onClick={() => {
-                        setUsage('all');
-                        filter(-2);
-                      }}
-                    >
-                      Réinitialiser les filtres
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
+          <Planner
+            month={month}
+            setMonth={setMonth}
+            cards={cards}
+            items={items}
+            save={(items) => update({ items })}
+            validate={() => {
+              update({ calendarReady: true });
+              go(2);
+            }}
+          />
         )}
         {tab === 2 && (
-          <>
-            <div className={s.switchBar}>
-              <h1>Mon calendrier 2027</h1>
-              <button onClick={() => go(1)}>← Retour à la programmation</button>
-              <button
-                className={s.validate}
-                disabled={!current.length}
-                onClick={() => {
-                  update({ calendarReady: true });
-                  go(3);
-                }}
-              >
-                Valider mon calendrier →
-              </button>
-            </div>
-            {!current.length && (
-              <p>
-                Ajoutez au moins une activité dans un mois pour passer à la
-                vérification.
-              </p>
-            )}
-            <p>
-              {current.length} activité(s) programmée(s). Cliquez sur un mois
-              pour ajouter une activité, sur une activité pour la modifier. Vous
-              pouvez aussi la glisser vers un autre mois.
-            </p>
-            <div className={s.calendar}>
-              {months.map((m, i) => {
-                const scheduled = current.filter((e) => e.month === i);
-                return (
-                  <section
-                    key={m}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      drop(i);
-                    }}
-                  >
-                    <button className={s.month} onClick={() => browse(i)}>
-                      {m}
-                      {scheduled.length > 0 && (
-                        <b className={s.count}>{scheduled.length}</b>
-                      )}
-                      <span>＋</span>
-                    </button>
-                    {scheduled.map(entry)}
-                  </section>
-                );
-              })}
-            </div>
-          </>
-        )}
-        {tab === 3 && (
           <>
             <h1>Vérification du programme</h1>
             {!p.checked ? (
@@ -799,7 +462,7 @@ export default function Programme() {
                         <Reference code={c.ref} />
                       </div>
                       {c.status !== 0 && (
-                        <button onClick={() => go(c.status === 3 ? 0 : 2)}>
+                        <button onClick={() => go(c.status === 3 ? 0 : 1)}>
                           {c.status === 3
                             ? 'Mon CSE'
                             : 'Corriger mon calendrier'}{' '}
@@ -809,14 +472,14 @@ export default function Programme() {
                     </div>
                   ))}
                 </section>
-                <button className={s.primary} onClick={() => go(4)}>
+                <button className={s.primary} onClick={() => go(3)}>
                   Préparer mon rapport →
                 </button>
               </>
             )}
           </>
         )}
-        {tab === 4 && (
+        {tab === 3 && (
           <section>
             <small>PDF PAYSAGE • 2 PAGES</small>
             <h1>{p.company || 'Mon CSE en action'} · 2027</h1>
@@ -833,7 +496,8 @@ export default function Programme() {
                 <h2>Programme annuel</h2>
                 {current.map((e) => (
                   <p key={e.id}>
-                    <b>{when(e)}</b> · {activityTitle(e)}
+                    <b>{[when(e), hours(e)].filter(Boolean).join(' · ')}</b> ·{' '}
+                    {activityTitle(e)}
                     {e.poster && ' — ' + e.poster}
                   </p>
                 ))}
@@ -886,190 +550,6 @@ export default function Programme() {
           </button>
         </div>
       </div>
-      <dialog
-        ref={dialog}
-        onClose={() => open(null)}
-        aria-label="Fiche d’activité"
-      >
-        {edit && (
-          <form
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              if (edit.name.trim()) save(edit);
-            }}
-          >
-            <div className={s.bar}>
-              <h2>
-                {edit.key === 'custom' ? 'Activité personnalisée' : edit.name}
-              </h2>
-              <button
-                type="button"
-                aria-label="Fermer"
-                onClick={() => dialog.current?.close()}
-              >
-                ×
-              </button>
-            </div>
-            {edit.key === 'inspect' && (
-              <div className={s.poster}>
-                <label>
-                  Thème d’inspection
-                  <select
-                    value={edit.inspectionCode ?? ''}
-                    onChange={(e) =>
-                      open({ ...edit, inspectionCode: e.target.value })
-                    }
-                  >
-                    <option value="">Choisir un thème d’inspection</option>
-                    {inspectionThemes.map((t) => (
-                      <option key={t.code} value={t.code}>
-                        {t.code} · {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p aria-live="polite">
-                  {inspectionThemes.find((t) => t.code === edit.inspectionCode)
-                    ?.goal ?? '18 types d’inspection et de visite au choix.'}
-                </p>
-                {edit.inspectionCode === 'T18' && (
-                  <p>
-                    Précisez le thème dans le champ « Objet ou déclencheur ».
-                  </p>
-                )}
-              </div>
-            )}
-            {edit.key === 'poster' && (
-              <div className={s.poster}>
-                <label>
-                  Nom de l’affiche INRS
-                  <input
-                    value={edit.poster ?? ''}
-                    onChange={(e) => open({ ...edit, poster: e.target.value })}
-                    placeholder="Titre ou référence de l’affiche"
-                  />
-                </label>
-                <a
-                  href="https://www.inrs.fr/publications/affiches"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Consulter les affiches de l’INRS ↗
-                </a>
-                <p>
-                  Pour faire vivre l’affichage, prévoyez son renouvellement.
-                  Vous pourrez changer le titre de chaque affiche depuis le
-                  calendrier.
-                </p>
-              </div>
-            )}
-            {edit.key === 'custom' && (
-              <label>
-                Intitulé
-                <input
-                  required
-                  pattern=".*\S.*"
-                  value={edit.name}
-                  onChange={(e) => open({ ...edit, name: e.target.value })}
-                />
-              </label>
-            )}
-            <div className={s.grid}>
-              <label>
-                Mois
-                <select
-                  value={edit.month}
-                  onChange={(e) => {
-                    cycle(0);
-                    open({ ...edit, month: +e.target.value, day: '' });
-                  }}
-                >
-                  {(edit.month < 0 ||
-                    edit.key === 'custom' ||
-                    cards.find((c) => c.key === edit.key)?.event) && (
-                    <option value={-1}>Sans date</option>
-                  )}
-                  {months.map((m, i) => (
-                    <option key={m} value={i}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {edit.month >= 0 && (
-                <>
-                  <label>
-                    Jour facultatif
-                    <input
-                      type="number"
-                      min={1}
-                      max={days(edit.month)}
-                      value={edit.day}
-                      onChange={(e) => open({ ...edit, day: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Répéter jusqu’en décembre
-                    <select
-                      value={repeat}
-                      onChange={(e) => cycle(+e.target.value)}
-                    >
-                      {[
-                        'Une seule fois',
-                        'Chaque mois',
-                        'Tous les 2 mois',
-                        'Tous les 3 mois',
-                      ].map((m, i) => (
-                        <option key={m} value={i}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </>
-              )}
-            </div>
-            {repeat > 0 && (
-              <p>
-                Les occurrences sont indépendantes. Si le jour choisi n’existe
-                pas, le dernier jour du mois sera utilisé.
-              </p>
-            )}
-            <div className={s.grid}>
-              {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
-                <label key={k}>
-                  {edit.key === 'poster' && k === 'subject'
-                    ? 'Lieu d’affichage et public visé'
-                    : fields[k]}
-                  <textarea
-                    rows={2}
-                    value={edit[k]}
-                    onChange={(e) => open({ ...edit, [k]: e.target.value })}
-                  />
-                </label>
-              ))}
-            </div>
-            <div className={s.bar}>
-              <button className={s.primary} type="submit">
-                Enregistrer
-              </button>
-              {edit.id && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => open({ ...edit, id: '' })}
-                  >
-                    Dupliquer
-                  </button>
-                  <button type="button" onClick={() => removeEntry(edit)}>
-                    Supprimer
-                  </button>
-                </>
-              )}
-            </div>
-          </form>
-        )}
-      </dialog>
     </main>
   );
 }

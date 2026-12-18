@@ -145,7 +145,6 @@
 .three,
 .grid,
 .stats,
-.cards,
 .calendar,
 .library {
   display: grid;
@@ -255,25 +254,6 @@
   border-color: transparent;
   text-align: left;
 }
-.library i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.cards {
-  margin: 0;
-  align-items: start;
-}
-.cards section {
-  display: grid;
-  gap: 12px;
-  padding: 20px;
-}
-.cards summary {
-  font-size: 14px;
-  cursor: pointer;
-  margin-bottom: 8px;
-}
 .wrap a {
   color: #116945;
   text-decoration: underline;
@@ -374,7 +354,8 @@
   border-radius: 16px;
 }
 .page dialog::backdrop {
-  background: #102e28aa;
+  background: rgb(0 0 0 / 58%);
+  backdrop-filter: blur(7px);
 }
 .page dialog h2 {
   max-width: 80%;
@@ -423,7 +404,6 @@
   }
   .grid,
   .three,
-  .cards,
   .check {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -475,9 +455,6 @@
   background: #104d3a;
   color: white;
 }
-.library i {
-  flex: none;
-}
 .count {
   margin-left: auto;
   border-radius: 16px;
@@ -492,19 +469,6 @@
 .count[data-used='true'] {
   background: #cdebd6;
   color: #135338;
-}
-.cards section.used {
-  background: #e3f5e7;
-  border-color: #9bd1ad;
-}
-.usage {
-  display: grid;
-  gap: 4px;
-  color: #125438;
-  font-size: 14px;
-}
-.usage span {
-  color: #355d4a;
 }
 @media (min-width: 981px) {
   .library {
@@ -548,12 +512,6 @@
 }
 .switchBar:has(.filters) > button:first-of-type {
   order: 2;
-}
-@media (max-width: 1050px) {
-  .switchBar .filters {
-    order: 3;
-    flex-basis: 100%;
-  }
 }
 @media (max-width: 720px) {
   .switchBar {
@@ -614,4 +572,57 @@
     height: 100%;
     min-height: 44px;
   }
+}
+
+.switchBar:has(.filters) { justify-content:space-between; border:0; padding:8px 0; }
+.library { gap:22px; margin-top:12px; }
+.library aside, .activities section { border:1px solid #d7e1da; border-radius:16px; background:white; }
+.library aside { padding:7px; gap:2px; }
+.library aside button { padding:9px 10px; color:#304e43; }
+.library aside button[aria-pressed=true] { color:white; background:#104b3a; box-shadow:none; }
+.library aside button[aria-pressed=true] .count { background:#ffffff26; color:white; }
+.page select.categoryPicker { display:none; }
+.activities { display:grid; gap:18px; min-width:0; }
+.activities section { padding:0; overflow:clip; }
+.activities h2 { padding:18px 22px; }
+.activity { display:grid; grid-template-columns:minmax(0,1fr) 40px 40px; align-items:center; gap:12px; padding:12px 20px; border-top:1px solid #e1e9e3; }
+.activity[data-used=true] { background:#edf8ed; }
+.activity h3 { margin:0; font:600 16px/1.4 Arial,sans-serif; overflow-wrap:anywhere; }
+.activity .info, .activity .plus { display:grid; place-items:center; padding:0; border:0; width:40px; height:40px; border-radius:50%; }
+.activity .info { background:transparent; color:#59756b; }
+.activity .plus { background:#175d46; color:white; font:24px/1 Arial; }
+.activity .plus:enabled:hover { background:#0d4231; color:white; }
+.dates { color:#196443; margin-top:4px; font-size:14px; }
+.page dialog { border:0; border-radius:22px; box-shadow:0 25px 80px #0003; overscroll-behavior:contain; }
+.page dialog.sheet { width:min(530px,94vw); padding:18px 28px; }
+.sheet a { color:#116945; text-decoration:underline; }
+.page dialog .bar:first-child { flex-wrap:nowrap; align-items:flex-start; }
+.page dialog .bar:first-child button { padding:0; width:38px; height:38px; flex:none; border-radius:50%; background:#f1f5f2; font:24px Arial; border:0; }
+.page dialog form > .bar:last-child { position:sticky; bottom:-1px; background:white; padding:14px 0; border-top:1px solid #d7e1da; margin-bottom:0; justify-content:flex-end; }
+.page dialog form > .bar:last-child .primary { order:2; }
+.months { padding:14px; margin:0; border:1px solid #cedfd4; border-radius:14px; min-width:0; }
+.months legend { font-weight:600; padding:0 6px; }
+.months > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.months label { display:flex; align-items:center; gap:8px; background:#f4f7f5; padding:9px; border-radius:7px; cursor:pointer; }
+.months label:has(:checked) { background:#def2e4; }
+.months input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:#125841; }
+.page dialog .months button { margin-top:6px; font-size:13px; padding:8px; }
+.page dialog .months p { font-size:13px; margin-bottom:0; }
+@media (max-width:980px) {
+  .library { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .library aside { display:none; }
+  .page select.categoryPicker { display:block; margin:0; }
+  .switchBar:has(.filters) button { padding:10px 8px; font-size:13px; }
+}
+@media (max-width:720px) {
+  .activity { padding:10px 12px; gap:4px; }
+  .activity h3 { font-size:14px; }
+  .activities h2 { padding:14px; font-size:24px; }
+  .switchBar:has(.filters) .filters button { font-size:clamp(11px,3.2vw,13px); padding:5px 2px; }
+  .switchBar:has(.filters) > button.primary { order:0; width:100%; }
+  .months > div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .months > div:last-of-type { display:flex; flex-wrap:wrap; }
+  .months label { padding:8px 4px; font-size:13px; gap:4px; }
+  .page dialog form > .bar:last-child { gap:6px; }
+  .page dialog form > .bar:last-child button { padding:10px 8px; font-size:13px; }
 }

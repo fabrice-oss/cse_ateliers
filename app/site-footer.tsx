@@ -28,7 +28,7 @@ export default function SiteFooter() {
     <footer className={s.footer}>
     <div className={s.footerInner}>
       <div className={s.signature}>
-        <p>Formation professionnelle <strong>CSE | SCT | ECO | Harcèlement | RPS</strong></p>
+        <p>Formation professionnelle <strong>CSE | SSCT | ECO | Harcèlement | RPS</strong></p>
         <nav aria-label="Pied de page">
           <button onClick={() => open(false)}>Mentions légales</button>
           <button onClick={() => open(true)}>Confidentialité</button>

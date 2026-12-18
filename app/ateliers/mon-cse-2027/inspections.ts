@@ -94,7 +94,17 @@ export const inspectionThemes = [
 export function activityTitle(entry: {
   name: string;
   inspectionCode?: string;
+  ssct?: boolean;
+  consultationName?: string;
 }) {
   const theme = inspectionThemes.find((t) => t.code === entry.inspectionCode);
-  return theme ? theme.code + ' · ' + theme.name : entry.name;
+  return theme
+    ? theme.code + ' · ' + theme.name
+    : [
+        entry.name,
+        entry.ssct && !entry.name.includes('SSCT') && 'SSCT',
+        entry.consultationName && 'Consultation · ' + entry.consultationName,
+      ]
+        .filter(Boolean)
+        .join(' — ');
 }

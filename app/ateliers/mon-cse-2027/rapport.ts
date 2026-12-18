@@ -5,6 +5,7 @@ import {
   colors,
   credit,
   library,
+  hours,
   months,
   review,
   sizes,
@@ -73,7 +74,11 @@ export function buildReport(p: Plan) {
   }
   const planned = p.items
     .filter((e) => e.month >= 0)
-    .sort((a, b) => (Number(a.day) || 32) - (Number(b.day) || 32));
+    .sort(
+      (a, b) =>
+        (Number(a.day) || 32) - (Number(b.day) || 32) ||
+        (a.startTime || '99').localeCompare(b.startTime || '99'),
+    );
   function header(title: string, page: number) {
     doc.setFillColor('#EFF4F1').rect(0, 0, w, h, 'F');
     doc.setFillColor(green).rect(0, 0, w, top - 22, 'F');
@@ -131,7 +136,9 @@ export function buildReport(p: Plan) {
     }
     const rows = group.map((e) => ({
       day: e.day ? e.day.padStart(2, '0') : '—',
-      text: [activityTitle(e), e.poster, e.subject].filter(Boolean).join(' — '),
+      text: [hours(e), activityTitle(e), e.poster, e.subject]
+        .filter(Boolean)
+        .join(' — '),
       color: palette.get(e.key) || green,
     }));
     const space = ch - 68;

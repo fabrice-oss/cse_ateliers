@@ -50,7 +50,7 @@ export const fields = {
   time: 'Durée prévue',
   docs: 'Documents à préparer',
   result: 'Résultat attendu',
-  notes: 'Observations et conduite à tenir',
+  notes: 'Observations supplémentaires',
 };
 export type Entry = Record<keyof typeof fields, string> & {
   id: string;
@@ -59,7 +59,12 @@ export type Entry = Record<keyof typeof fields, string> & {
   month: number;
   day: string;
   poster?: string;
+  startTime?: string;
+  endTime?: string;
   inspectionCode?: string;
+  ssct?: boolean;
+  consultation?: string;
+  consultationName?: string;
 };
 export type Plan = {
   size: number;
@@ -102,9 +107,16 @@ export const when = (e: Entry) =>
   e.month < 0
     ? 'Selon événement'
     : (e.day ? e.day + ' ' : '') + months[e.month];
+export const hours = (e: Entry) =>
+  e.month >= 0 && e.startTime
+    ? [e.startTime, e.endTime].filter(Boolean).join(' – ')
+    : '';
 export const sorted = (p: Plan) =>
   [...p.items].sort(
-    (a, b) => a.month - b.month || Number(a.day) - Number(b.day),
+    (a, b) =>
+      a.month - b.month ||
+      Number(a.day) - Number(b.day) ||
+      (a.startTime || '99').localeCompare(b.startTime || '99'),
   );
 export const due = (p: Plan, i: number) => {
   const cycle =
@@ -446,7 +458,11 @@ export function review(p: Plan) {
       status: ok === null ? 3 : ok ? 0 : tip ? 2 : 1,
     });
   const entries = p.items.filter((i) => i.month >= 0);
-  const count = (key: string) => entries.filter((i) => i.key === key).length;
+  const count = (key: string) =>
+    entries.filter(
+      (i) =>
+        i.key === key || i.consultation === key || (key === 'ssct' && i.ssct),
+    ).length;
   const dates = entries
     .filter((i) => ['ord', 'ssct'].includes(i.key))
     .map((i) => i.month);
@@ -589,7 +605,7 @@ export function frame(p: Plan) {
 export function lastOpenTab(p: Plan) {
   if (p.size < 0 || (p.size > 0 && p.agreement === 'Oui' && !target(p)))
     return 0;
-  if (!p.items.some((e) => e.month >= 0)) return 2;
-  if (p.checked) return 4;
-  return p.calendarReady ? 3 : 2;
+  if (!p.items.some((e) => e.month >= 0)) return 1;
+  if (p.checked) return 3;
+  return p.calendarReady ? 2 : 1;
 }
