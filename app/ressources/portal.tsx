@@ -842,7 +842,7 @@ export default function Portal({
                 <div className="line">
                   <nav>
                     <button onClick={() => navigate()}>
-                      {trainer ? company || 'Bibliothèque' : current?.company}
+                      {trainer && !scope ? 'Bibliothèque' : 'Dossier principal'}
                     </button>
                     {path(nodes, folder).map((n) => (
                       <button key={n.id} onClick={() => navigate(n.id)}>

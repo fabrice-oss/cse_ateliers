@@ -5,6 +5,7 @@ import {
   space,
   copyTree,
   parisDay,
+  interLabel,
   lastDay,
   view,
   branch,
@@ -250,7 +251,11 @@ export async function POST(req: NextRequest) {
         kind,
         id: key,
         code: participant,
-        company: clean(d.company) || 'Inter-entreprises · ' + key.slice(0, 6),
+        company: kind === 'inter' && (!clean(d.company) ||
+          clean(d.company) === interLabel(session?.from || '') ||
+          clean(d.company) === 'Inter-entreprises · ' + key.slice(0, 6))
+          ? interLabel(begin)
+          : clean(d.company),
         site: clean(d.site),
         provider: clean(d.provider),
         count: clean(d.count),

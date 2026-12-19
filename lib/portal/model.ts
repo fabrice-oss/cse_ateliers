@@ -122,3 +122,11 @@ export function lastDay(start: string) {
   date.setUTCDate(Math.min(day - 1, date.getUTCDate()));
   return date.toISOString().slice(0, 10);
 }
+
+export function interLabel(start: string) {
+  if (!start) return 'Inter-entreprises · Date à définir';
+  const date = new Date(start + 'T00:00:00Z');
+  return 'Inter-entreprises · ' + date.toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+}
