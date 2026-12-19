@@ -734,7 +734,7 @@ export default function Portal({
                 </article>
                 <a className="calendarLink" href="/ressources/calendrier">
                   <div><small>Outil de programmation</small><h2>Mon calendrier CSE</h2>
-                  <p>Planifiez vos réunions, vos inspections et vos actions de prévention. Exportez votre année en PDF.</p></div>
+                  <p>Pour bien démarrer votre mandat après la formation, vous disposez d’un mois pour planifier vos réunions, vos inspections et vos actions de prévention. Exportez votre calendrier en PDF pour le conserver.</p></div>
                   <strong>Ouvrir mon calendrier →</strong>
                 </a>
                 <nav>

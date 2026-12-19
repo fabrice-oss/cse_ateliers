@@ -16,7 +16,6 @@ import {
   hours,
   when,
   type Plan,
-  validPlan,
 } from './programme';
 import s from './style.module.css';
 import Planner from './planner';
@@ -564,97 +563,6 @@ export default function Programme({
             )}
             <p>{credit}</p>
           </section>
-        )}
-        {selectYear && (
-          <div className={s.transfer}>
-            <p>
-              Chaque année est enregistrée séparément sur cet appareil. Avant la
-              fin de votre accès, conservez votre PDF et une sauvegarde de vos
-              données.
-            </p>
-            <button
-              onClick={() => {
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(
-                  new Blob([JSON.stringify(p)], { type: 'application/json' }),
-                );
-                a.download = 'Calendrier-CSE-' + year + '.json';
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-              }}
-            >
-              Sauvegarder {year}
-            </button>
-            <label>
-              Importer une sauvegarde
-              <input
-                type="file"
-                accept=".json"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  try {
-                    const plan = JSON.parse(await file.text());
-                    if (plan.year !== year)
-                      return alert('Sélectionnez d’abord l’année du fichier.');
-                    if (!validPlan(plan)) throw Error();
-                    if (
-                      confirm(
-                        'Remplacer le calendrier ' +
-                          year +
-                          ' par cette sauvegarde ?',
-                      )
-                    ) {
-                      update(plan);
-                      go(0);
-                    }
-                  } catch {
-                    alert('Sauvegarde non valide.');
-                  }
-                }}
-              />
-            </label>
-            <button
-              disabled={!p.items.length}
-              onClick={() => {
-                try {
-                  const dest = storage(year + 1) + 'draft';
-                  if (localStorage.getItem(dest))
-                    return alert(
-                      'Un calendrier existe déjà pour cette année. Il a été conservé.',
-                    );
-                  if (
-                    !confirm(
-                      'Copier les activités vers ' +
-                        (year + 1) +
-                        ' ? Vérifiez les jours de la semaine et les échéances. Le 29 février sera reporté au 28.',
-                    )
-                  )
-                    return;
-                  localStorage.setItem(
-                    dest,
-                    JSON.stringify({
-                      ...p,
-                      year: year + 1,
-                      items: p.items.map((e) =>
-                        e.month === 1 && e.day === '29'
-                          ? { ...e, day: '28' }
-                          : e,
-                      ),
-                      calendarReady: false,
-                      checked: false,
-                    }),
-                  );
-                  selectYear(year + 1);
-                } catch {
-                  warn(true);
-                }
-              }}
-            >
-              Dupliquer vers {year + 1}
-            </button>
-          </div>
         )}
         <div className={s.foot}>
           <span>
