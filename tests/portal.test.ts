@@ -104,3 +104,10 @@ test('Copies de la bibliothèque isolées et sans double comptage', () => {
     !b.nodes.some((n) => space(data.nodes, 's').some((x) => x.id === n.id)),
   );
 });
+import { remainingDays } from '../lib/portal/model';
+test('Décompte inclusif, changement d’heure et expiration', () => {
+  assert.equal(remainingDays('2027-01-18', '2026-12-19'), 31);
+  assert.equal(remainingDays('2027-03-29', '2027-03-27'), 3);
+  assert.equal(remainingDays('2027-01-18', '2027-01-18'), 1);
+  assert.equal(remainingDays('2027-01-18', '2027-01-19'), 0);
+});

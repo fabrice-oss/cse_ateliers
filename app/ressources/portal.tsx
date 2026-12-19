@@ -8,6 +8,7 @@ import {
   shared,
   lastDay,
   parisDay,
+  remainingDays,
   branch,
   usage,
   quota,
@@ -147,6 +148,37 @@ function Share({ session: s }: { session: Session }) {
       </div>
     </div>
   );
+}
+function Countdown({ session }: { session: Session }) {
+  const [today, setToday] = useState(parisDay);
+  useEffect(() => {
+    const sync = () => setToday(parisDay());
+    const timer = setInterval(sync, 30000);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  const days = remainingDays(session.until, today);
+  const label = !session.open
+    ? 'Session fermée'
+    : session.from > today
+      ? 'Accès à venir'
+      : !session.until
+        ? null
+        : days === 0
+          ? 'Accès terminé'
+          : days === 1
+            ? 'Dernier jour'
+            : days + ' jours restants';
+  return label ? (
+    <span className="calendarDays" aria-live="polite">
+      {label}
+    </span>
+  ) : null;
 }
 export default function Portal({
   admin = false,
@@ -733,8 +765,19 @@ export default function Portal({
                   </p>
                 </article>
                 <a className="calendarLink" href="/ressources/calendrier">
-                  <div><small>Outil de programmation</small><h2>Mon calendrier CSE</h2>
-                  <p>Pour bien démarrer votre mandat après la formation, vous disposez d’un mois pour planifier vos réunions, vos inspections et vos actions de prévention. Exportez votre calendrier en PDF pour le conserver.</p></div>
+                  <div>
+                    <div className="calendarMeta">
+                      <small>Outil de programmation</small>
+                      <Countdown session={current} />
+                    </div>
+                    <h2>Mon calendrier CSE</h2>
+                    <p>
+                      Pour bien démarrer votre mandat après la formation, vous
+                      disposez d’un mois pour planifier vos réunions, vos
+                      inspections et vos actions de prévention. Exportez votre
+                      calendrier en PDF pour le conserver.
+                    </p>
+                  </div>
                   <strong>Ouvrir mon calendrier →</strong>
                 </a>
                 <nav>

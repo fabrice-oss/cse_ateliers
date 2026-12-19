@@ -291,3 +291,5 @@
 .portal .calendarLink p{color:white;max-width:62ch}
 .portal .calendarLink strong{padding:14px 20px;border-radius:26px;background:var(--lime);color:#123c31}
 .portal .calendarLink:hover strong{background:white}
+.portal .calendarMeta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.portal .calendarDays{background:#e5f7ea;color:#103d32;padding:5px 12px;border-radius:20px;font:bold 14px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}

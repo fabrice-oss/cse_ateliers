@@ -130,3 +130,8 @@ export function interLabel(start: string) {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   });
 }
+
+export function remainingDays(until: string, today = parisDay()) {
+  const days = (Date.parse(until) - Date.parse(today)) / 86400000;
+  return Number.isFinite(days) ? Math.max(0, days + 1) : 0;
+}
