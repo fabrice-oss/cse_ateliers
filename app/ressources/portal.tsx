@@ -471,7 +471,7 @@ export default function Portal({
                       </p>
                       <p>
                         {s.from || 'Sans date de début'} →{' '}
-                        {s.until || 'Deux mois à partir de l’ouverture'}
+                        {s.until || 'Un mois à partir de l’ouverture'}
                       </p>
                       <Share session={s} />
                       <nav>
@@ -642,7 +642,7 @@ export default function Portal({
                     checked={draft.open}
                     onChange={() => edit({ ...draft, open: !draft.open })}
                   />{' '}
-                  Ouvrir les deux espaces pendant deux mois (heure de Paris)
+                  Ouvrir les deux espaces pendant un mois (heure de Paris)
                 </label>
                 <label>
                   <input
@@ -691,7 +691,7 @@ export default function Portal({
                         type="button"
                         onClick={() =>
                           confirm(
-                            'Invalider les deux codes et en générer deux nouveaux ? Si la période est expirée, une nouvelle période de deux mois commencera aujourd’hui.',
+                            'Invalider les deux codes et en générer deux nouveaux ? Si la période est expirée, une nouvelle période de un mois commencera aujourd’hui.',
                           ) &&
                           update({
                             op: 'session',
@@ -732,6 +732,11 @@ export default function Portal({
                         current.until.split('-').reverse().join('/')}
                   </p>
                 </article>
+                <a className="calendarLink" href="/ressources/calendrier">
+                  <div><small>Outil de programmation</small><h2>Mon calendrier CSE</h2>
+                  <p>Planifiez vos réunions, vos inspections et vos actions de prévention. Exportez votre année en PDF.</p></div>
+                  <strong>Ouvrir mon calendrier →</strong>
+                </a>
                 <nav>
                   {[...current.workshops]
                     .sort((a, b) => title(a).localeCompare(title(b)))

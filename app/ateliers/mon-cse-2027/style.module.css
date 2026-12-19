@@ -626,3 +626,15 @@
   .page dialog form > .bar:last-child { gap:6px; }
   .page dialog form > .bar:last-child button { padding:10px 8px; font-size:13px; }
 }
+.tool,.transfer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.tool{background:#0b0b0b;color:white;justify-content:space-between;padding:12px 4%}
+.tool strong{font:24px Georgia,serif}
+.tool label{display:flex;gap:8px;align-items:center;color:white}
+.tool select{background:var(--lime);color:#103e34;border-radius:7px;padding:7px;font-weight:bold}
+.transfer{padding:18px;margin-top:16px;background:white;border-radius:12px}
+.transfer p{flex-basis:100%}
+.transfer button,.transfer label{cursor:pointer;border:1px solid #91b1a6;border-radius:8px;padding:10px;color:#104938;font-weight:bold}
+.transfer label{position:relative;overflow:hidden}
+.transfer input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.transfer label:focus-within{outline:2px solid green}
+.transfer button:disabled{opacity:.5}

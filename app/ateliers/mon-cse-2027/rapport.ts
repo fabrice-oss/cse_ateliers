@@ -29,7 +29,7 @@ export function buildReport(p: Plan) {
   });
   doc.setProperties({
     author: 'Fabrice Avrila pour FORMOZ',
-    title: 'Mon CSE en action 2027',
+    title: `Mon CSE en action ${p.year??2027}`,
   });
   const { width: w, height: h } = doc.internal.pageSize;
   const margin = 40,
@@ -82,7 +82,7 @@ export function buildReport(p: Plan) {
   function header(title: string, page: number) {
     doc.setFillColor('#EFF4F1').rect(0, 0, w, h, 'F');
     doc.setFillColor(green).rect(0, 0, w, top - 22, 'F');
-    label('MON CSE EN ACTION     /     2027', margin, 43, 22, lime, true);
+    label(`MON CSE EN ACTION     /     ${p.year??2027}`, margin, 43, 22, lime, true);
     label(title, margin, 99, 49, '#FFFFFF', true);
     const company = clean(p.company) || 'Programme des élus du CSE';
     const size = fit(
@@ -107,7 +107,7 @@ export function buildReport(p: Plan) {
     label(credit, margin, h - 22, 20, muted, true);
     label(page + ' / 2', w - margin, h - 22, 20, green, true, true);
   }
-  header('Calendrier annuel 2027', 1);
+  header(`Calendrier annuel ${p.year??2027}`, 1);
   const palette = new Map(
     library(p).map((c) => [c.key, colors[c.cat] || green]),
   );
@@ -254,7 +254,7 @@ export function buildReport(p: Plan) {
     y += height;
   });
   label(
-    'Contrôle pédagogique à compléter selon les accords, les situations particulières et les textes applicables en 2027.',
+    `Contrôle à compléter selon les accords, les situations particulières et les textes applicables en ${p.year??2027}.`,
     margin,
     bottom - 9,
     22,
@@ -263,5 +263,5 @@ export function buildReport(p: Plan) {
   return doc;
 }
 export function pdf(p: Plan) {
-  buildReport(p).save('Mon-CSE-en-action-2027.pdf');
+  buildReport(p).save(`Mon-CSE-en-action-${p.year??2027}.pdf`);
 }

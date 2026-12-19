@@ -106,7 +106,7 @@ export function parisDay() {
     new Date(),
   );
 }
-// Last inclusive day, ending at midnight on the two-month anniversary.
+// Last inclusive day, ending at midnight on the one-month anniversary.
 export function lastDay(start: string) {
   if (!/^\d{4}-\d\d-\d\d$/.test(start)) return '';
   const date = new Date(start + 'T00:00:00Z');
@@ -117,7 +117,7 @@ export function lastDay(start: string) {
     return '';
   const day = date.getUTCDate();
   date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + 3);
+  date.setUTCMonth(date.getUTCMonth() + 2);
   date.setUTCDate(0);
   date.setUTCDate(Math.min(day - 1, date.getUTCDate()));
   return date.toISOString().slice(0, 10);

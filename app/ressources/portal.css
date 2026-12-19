@@ -285,3 +285,9 @@
     width: 100%;
   }
 }
+.portal .calendarLink{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;margin:20px 0;background:#104938;color:white;padding:24px 30px;border-radius:16px}
+.portal .calendarLink small{color:var(--lime)}
+.portal .calendarLink h2{margin:8px 0;font-size:34px}
+.portal .calendarLink p{color:white;max-width:62ch}
+.portal .calendarLink strong{padding:14px 20px;border-radius:26px;background:var(--lime);color:#123c31}
+.portal .calendarLink:hover strong{background:white}

@@ -12,8 +12,8 @@ import { inspectionThemes, activityTitle } from './inspections';
 import s from './planner.module.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const date = (e: Entry) =>
-  e.day ? '2027-' + pad(e.month + 1) + '-' + pad(+e.day) : '';
+const date = (e: Entry, year: number) =>
+  e.day ? year + '-' + pad(e.month + 1) + '-' + pad(+e.day) : '';
 const blank = (month: number, day: string): Entry => ({
   id: '',
   month,
@@ -31,6 +31,7 @@ const blank = (month: number, day: string): Entry => ({
 const names = [...categories, 'Activité libre'];
 const steps = ['Catégorie', 'Type', 'Détails', 'Confirmation'];
 type Props = {
+  year: number;
   month: number;
   setMonth: (m: number) => void;
   items: Entry[];
@@ -39,6 +40,7 @@ type Props = {
   validate: () => void;
 };
 export default function Planner({
+  year,
   month,
   setMonth,
   items,
@@ -47,8 +49,8 @@ export default function Planner({
   validate,
 }: Props) {
   const [draft, start] = useState<Entry | null>(null);
-  const offset = (new Date(2027, month, 1).getDay() + 6) % 7;
-  const length = new Date(2027, month + 1, 0).getDate();
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const length = new Date(year, month + 1, 0).getDate();
   const events = items.filter((e) => e.month === month && e.day);
   const pending = items.filter((e) => e.month < 0 || !e.day);
   const [drag, setDrag] = useState('');
@@ -93,7 +95,7 @@ export default function Planner({
           >
             {months.map((m, i) => (
               <option key={m} value={i}>
-                {m} 2027
+                {m} {year}
               </option>
             ))}
           </select>
@@ -170,6 +172,7 @@ export default function Planner({
       </div>
       {draft && (
         <Wizard
+          year={year}
           initial={draft}
           cards={cards}
           close={() => start(null)}
@@ -193,12 +196,14 @@ export default function Planner({
 }
 
 function Wizard({
+  year,
   initial,
   cards,
   close,
   remove,
   submit,
 }: {
+  year: number;
   initial: Entry;
   cards: Card[];
   close: () => void;
@@ -280,7 +285,7 @@ function Wizard({
           <p>
             {e.month < 0
               ? 'Sans date'
-              : [e.day, months[e.month], 2027].join(' ')}
+              : [e.day, months[e.month], year].join(' ')}
           </p>
         )}
         {step === 0 && (
@@ -425,9 +430,9 @@ function Wizard({
                 <input
                   type="date"
                   required
-                  min="2027-01-01"
-                  max="2027-12-31"
-                  value={date(e)}
+                  min={year + '-01-01'}
+                  max={year + '-12-31'}
+                  value={date(e, year)}
                   onChange={(ev) => {
                     const [, m, d] = ev.target.value.split('-');
                     change({
@@ -570,7 +575,9 @@ function Wizard({
               <strong>
                 {e.month < 0
                   ? 'Sans date'
-                  : [when(e) + ' 2027', hours(e)].filter(Boolean).join(' · ')}
+                  : [when(e) + ' ' + year, hours(e)]
+                      .filter(Boolean)
+                      .join(' · ')}
               </strong>
               <p>{activityTitle(e)}</p>
               {e.poster && <p>{e.poster}</p>}

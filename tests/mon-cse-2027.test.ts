@@ -61,3 +61,23 @@ test('Réunions SSCT incluses et préparatoires exclues. La répartition reste c
   p.items[1].month = 0;
   assert.equal(review(p)[1].status, 1);
 });
+import { validPlan } from '../app/ateliers/mon-cse-2027/programme';
+import { buildReport } from '../app/ateliers/mon-cse-2027/rapport';
+test('Calendrier autonome, échéances et PDF 2028', () => {
+  const p = {
+    ...fresh(),
+    size: 1,
+    consult: 'Oui',
+    year: 2028,
+    years: ['2025', '', ''],
+    cycles: ['3', '', ''],
+    items: [
+      { month: 1, day: '29', name: 'Test', key: 'test', id: 'a' } as Entry,
+    ],
+  };
+  assert.equal(due(p, 0), true);
+  assert.equal(due({ ...p, year: 2027 }, 0), false);
+  assert(validPlan(p));
+  assert(!validPlan({ ...p, year: 2029 }));
+  assert.equal(buildReport(p).getNumberOfPages(), 2);
+});

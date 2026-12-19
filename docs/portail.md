@@ -18,4 +18,4 @@ Un dossier partagé expose tous ses descendants actuels et futurs sauf les élé
 
 ## Codes d’entreprise
 
-Chaque session dispose de deux codes distincts. Le code documents ouvre le dossier virtuel de l’entreprise, composé des éléments sélectionnés par le formateur. Le code ateliers ouvre le carrousel et les liens directs autorisés. Dupliquer une session réinitialise les partages, les codes et les dates. Les deux codes expirent ensemble au bout de deux mois calendaires. Les connexions de huit heures ne repoussent jamais cette date. La fermeture suspend les accès. Le renouvellement après expiration crée une nouvelle période.
+Chaque session dispose de deux codes distincts. Le code documents ouvre le dossier virtuel de l’entreprise, composé des éléments sélectionnés par le formateur. Le code ateliers ouvre le carrousel et les liens directs autorisés. Dupliquer une session réinitialise les partages, les codes et les dates. Les deux codes expirent ensemble au bout de un mois calendaire. Les connexions de huit heures ne repoussent jamais cette date. La fermeture suspend les accès. Le renouvellement après expiration crée une nouvelle période.

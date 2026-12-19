@@ -76,11 +76,11 @@ test('Bornes incluses, fermeture prioritaire', () => {
   assert(!active({ ...session, open: false }, '2027-01-12'));
 });
 import { lastDay } from '../lib/portal/model';
-test('Deux mois calendaires, fin de mois et année bissextile', () => {
-  assert.equal(lastDay('2026-12-19'), '2027-02-18');
-  assert.equal(lastDay('2026-12-31'), '2027-02-28');
-  assert.equal(lastDay('2023-12-31'), '2024-02-29');
-  assert.equal(lastDay('2027-02-01'), '2027-03-31');
+test('Un mois calendaire, fin de mois et année bissextile', () => {
+  assert.equal(lastDay('2026-12-19'), '2027-01-18');
+  assert.equal(lastDay('2027-01-31'), '2027-02-28');
+  assert.equal(lastDay('2024-01-31'), '2024-02-29');
+  assert.equal(lastDay('2027-02-01'), '2027-02-28');
   assert.equal(lastDay('2027-02-29'), '');
 });
 test('Copies de la bibliothèque isolées et sans double comptage', () => {

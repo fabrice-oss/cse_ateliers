@@ -67,6 +67,7 @@ export type Entry = Record<keyof typeof fields, string> & {
   consultationName?: string;
 };
 export type Plan = {
+  year?: number;
   size: number;
   company: string;
   commission: string;
@@ -123,7 +124,7 @@ export const due = (p: Plan, i: number) => {
     p.consult === 'Non' ? 1 : p.consult === 'Oui' ? Number(p.cycles[i]) : 0;
   if (!cycle) return null;
   if (cycle === 1) return true;
-  return p.years[i] ? Number(p.years[i]) + cycle <= 2027 : null;
+  return p.years[i] ? Number(p.years[i]) + cycle <= (p.year ?? 2027) : null;
 };
 const links: Record<string, string> = {
   'L2315-21': 'LEGIARTI000035624428',
@@ -513,10 +514,10 @@ export function review(p: Plan) {
         d === null
           ? 'Vérifier la périodicité et la dernière consultation.'
           : !d
-            ? 'Hors échéance 2027 selon vos réponses.'
+            ? 'Hors échéance ' + (p.year ?? 2027) + ' selon vos réponses.'
             : count('c' + i)
               ? 'Consultation inscrite.'
-              : 'Consultation attendue en 2027.',
+              : 'Consultation attendue en ' + (p.year ?? 2027) + '.',
         'L2312-19',
       );
     });
@@ -608,4 +609,39 @@ export function lastOpenTab(p: Plan) {
   if (!p.items.some((e) => e.month >= 0)) return 1;
   if (p.checked) return 3;
   return p.calendarReady ? 2 : 1;
+}
+
+export function validPlan(p: Plan) {
+  return (
+    Number.isInteger(p.size) &&
+    p.size >= -1 &&
+    p.size <= 2 &&
+    [p.company, p.commission, p.agreement, p.consult, p.meetings].every(
+      (x) => typeof x === 'string',
+    ) &&
+    [p.years, p.cycles].every(
+      (a) =>
+        Array.isArray(a) &&
+        a.length === 3 &&
+        a.every((v) => typeof v === 'string'),
+    ) &&
+    Array.isArray(p.items) &&
+    p.items.every(
+      (e) =>
+        Number.isInteger(e.month) &&
+        e.month >= -1 &&
+        e.month < 12 &&
+        [e.id, e.key, e.name, e.day].every((v) => typeof v === 'string') &&
+        Object.values(e).every(
+          (v) =>
+            typeof v === 'string' ||
+            typeof v === 'boolean' ||
+            typeof v === 'number',
+        ) &&
+        (!e.day ||
+          (/^\d{1,2}$/.test(e.day) &&
+            +e.day > 0 &&
+            +e.day <= new Date(p.year!, e.month + 1, 0).getDate())),
+    )
+  );
 }
