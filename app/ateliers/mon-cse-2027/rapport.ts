@@ -136,16 +136,23 @@ export function buildReport(p: Plan) {
     }
     const rows = group.map((e) => ({
       day: e.day ? e.day.padStart(2, '0') : '—',
-      text: [hours(e), activityTitle(e), e.poster, e.subject]
+      text: [hours(e)?.replace(/ /g, ''), activityTitle(e), e.poster, e.subject]
         .filter(Boolean)
         .join(' — '),
+      notes: e.notes?.trim() || '',
       color: palette.get(e.key) || green,
     }));
     const space = ch - 68;
     function layout(size: number) {
       return rows.map((row) => {
-        const lines = wrap(row.text, cw - 96, size);
-        return { ...row, lines, height: size * (1.22 * lines.length + 0.52) };
+        const lines = wrap(row.text, cw - 96, size, true);
+        const notes = row.notes
+          ? wrap('Observations supplémentaires · ' + row.notes, cw - 96, size * 0.86)
+          : [];
+        return {
+          ...row, lines, notes,
+          height: size * (1.22 * lines.length + 1.06 * notes.length + 0.52),
+        };
       });
     }
     const size = fit(
@@ -159,9 +166,16 @@ export function buildReport(p: Plan) {
         .setFillColor(r.color)
         .rect(x + 12, yy + 0.23 * size, 5, r.height - 0.46 * size, 'F');
       label(r.day, x + 27, yy + size * 1.18, size * 0.92, r.color, true);
-      font(size)
+      font(size, true)
         .setTextColor(ink)
         .text(r.lines, x + 72, yy + size * 1.18, { lineHeightFactor: 1.22 });
+      if (r.notes.length) {
+        font(size * 0.86)
+          .setTextColor(muted)
+          .text(r.notes, x + 72, yy + size * (1.12 + 1.22 * r.lines.length), {
+            lineHeightFactor: 1.22,
+          });
+      }
       yy += r.height;
     });
   });
