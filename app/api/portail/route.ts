@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
 import {
   active,
+  space,
+  copyTree,
   parisDay,
   lastDay,
   view,
@@ -184,14 +186,20 @@ export async function POST(req: NextRequest) {
         return fail('Rechargez la page avant de continuer.', 409);
       return login(sign('admin', state.admin_hash));
     }
-    const node = state.nodes.find((n) => n.id === id);
+    const owner = clean(input.scope);
+    if (owner && !state.sessions.some((s) => s.id === owner))
+      return fail('Session introuvable.');
+    const pool = space(state.nodes, owner);
+    const node = pool.find((n) => n.id === id);
     const session = state.sessions.find((s) => s.id === id);
     const old: string[] = [];
     let added = '';
     if (op === 'session') {
       const d = input.data as Session;
-      if (!clean(d.company) || !clean(d.title))
-        return fail('Indiquez l’entreprise et la formation.');
+      const kind = d.kind === 'inter' ? 'inter' : 'intra';
+      if (kind === 'intra' && !clean(d.company))
+        return fail('Indiquez le nom de l’entreprise.');
+      const key = session?.id || randomUUID();
       const today = parisDay();
       const requested = clean(d.from);
       if (requested && !lastDay(requested))
@@ -239,9 +247,10 @@ export async function POST(req: NextRequest) {
         );
       const s: Session = {
         workshopCode: selected,
-        id: session?.id || randomUUID(),
+        kind,
+        id: key,
         code: participant,
-        company: clean(d.company),
+        company: clean(d.company) || 'Inter-entreprises · ' + key.slice(0, 6),
         site: clean(d.site),
         provider: clean(d.provider),
         count: clean(d.count),
@@ -250,19 +259,37 @@ export async function POST(req: NextRequest) {
         until,
         open: !!d.open,
         downloads: !!d.downloads,
-        grants: state.nodes
-          .filter((n) => !n.private && d.grants.includes(n.id))
-          .map((n) => n.id),
+        grants: [],
         workshops: [...availableWorkshops].filter((w) =>
           d.workshops.includes(w),
         ),
       };
       if (session) Object.assign(session, s);
       else state.sessions.unshift(s);
-    } else if (op === 'erase' && session)
+    } else if (op === 'erase' && session) {
+      const archived = space(state.nodes, session.id);
+      if (archived.length) {
+        const archive = randomUUID();
+        state.nodes.push({
+          id: archive,
+          name: 'Archive · ' + session.company + ' · ' + archive.slice(0, 6),
+          parent: '',
+          private: true,
+        });
+        for (const n of archived) {
+          delete n.owner;
+          if (!n.parent) n.parent = archive;
+        }
+      }
       state.sessions = state.sessions.filter((s) => s !== session);
-    else if (op === 'delete' && node) {
-      const ids = branch(state.nodes, node.id);
+    } else if (op === 'copy') {
+      const parent = clean(input.parent);
+      if (parent && !pool.some((n) => n.id === parent && !n.blob))
+        return fail('Dossier introuvable.');
+      if (!copyTree(state.nodes, input.source, owner, parent, randomUUID))
+        return fail('Élément privé, introuvable ou déjà présent.');
+    } else if (op === 'delete' && node) {
+      const ids = branch(pool, node.id);
       for (const n of state.nodes)
         if (ids.has(n.id) && n.blob) old.push(n.blob);
       state.nodes = state.nodes.filter((n) => !ids.has(n.id));
@@ -270,9 +297,9 @@ export async function POST(req: NextRequest) {
         s.grants = s.grants.filter((id) => !ids.has(id));
     } else if (op === 'edit' || op === 'folder' || op === 'upload') {
       let parent = clean(input.parent);
-      if (parent && !state.nodes.some((n) => n.id === parent && !n.blob))
+      if (parent && !pool.some((n) => n.id === parent && !n.blob))
         return fail('Dossier introuvable.');
-      if (id && (!node || branch(state.nodes, id).has(parent)))
+      if (id && (!node || branch(pool, id).has(parent)))
         return fail('Déplacement impossible.');
       const file = input.file;
       if (
@@ -295,18 +322,18 @@ export async function POST(req: NextRequest) {
       )
         return fail('Nom incorrect.');
       for (const part of parts) {
-        let dir = state.nodes.find(
+        let dir = space(state.nodes, owner).find(
           (n) => n.parent === parent && n.name === clean(part),
         );
         if (dir?.blob) return fail('Nom déjà pris.');
         if (!dir) {
-          dir = { id: randomUUID(), name: clean(part), parent };
+          dir = { owner, id: randomUUID(), name: clean(part), parent };
           state.nodes.push(dir);
         }
         parent = dir.id;
       }
       if (
-        state.nodes.some(
+        space(state.nodes, owner).some(
           (n) => n.parent === parent && n.name === name && n.id !== id,
         )
       )
@@ -328,20 +355,24 @@ export async function POST(req: NextRequest) {
         if (node?.blob) old.push(node.blob);
         const data = { name, parent, blob: added, size: file.size };
         if (node) Object.assign(node, data);
-        else state.nodes.push({ ...data, id: randomUUID() });
+        else state.nodes.push({ ...data, owner, id: randomUUID() });
       } else if (op === 'edit' && node) {
         if (node.blob && name.split('.').pop() !== node.name.split('.').pop())
           return fail('Conservez l’extension.');
         Object.assign(node, { name, parent, private: !!input.private });
       } else if (op === 'folder')
-        state.nodes.push({ name, parent, id: randomUUID() });
+        state.nodes.push({ name, parent, owner, id: randomUUID() });
       else return fail('Sélection invalide.');
     } else return fail('Commande inconnue.');
     if (!(await save(state))) {
       if (added) await remove(added);
       return fail('Rechargez la page avant de continuer.', 409);
     }
-    await Promise.all(old.map((id) => remove(id)));
+    await Promise.all(
+      [...new Set(old)]
+        .filter((id) => !state.nodes.some((n) => n.blob === id))
+        .map((id) => remove(id)),
+    );
     return json(state);
   } catch {
     return fail(

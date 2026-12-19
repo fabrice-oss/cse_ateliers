@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import {
   active,
+  space,
+  shared,
   lastDay,
   parisDay,
   branch,
@@ -158,6 +160,8 @@ export default function Portal({
   const [data, set] = useState<(State & { cloud?: boolean }) | null>(),
     [error, msg] = useState(''),
     [busy, wait] = useState(''),
+    [scope, choose] = useState(''),
+    [picker, pick] = useState(false),
     [library, lib] = useState(false),
     [folder, go] = useState(''),
     [query, search] = useState(''),
@@ -192,7 +196,11 @@ export default function Portal({
   }
   function update(payload: object) {
     return run(async () => {
-      set(await request(api, { rev: data?.rev, ...payload }));
+      const next = await request(api, { rev: data?.rev, scope, ...payload });
+      set(next);
+      pick(false);
+      if ('op' in payload && payload.op === 'session' && draft && !draft.id)
+        switchView('', true, next.sessions[0].id);
       edit(null);
       change(null);
     });
@@ -201,15 +209,24 @@ export default function Portal({
   const current = preview
     ? data?.sessions.find((s) => s.id === preview)
     : data?.sessions[0];
-  const nodes =
-    (preview && current && data ? view(data, current) : data)?.nodes || [];
+  const company = data?.sessions.find((s) => s.id === scope)?.company;
+  const nodes = trainer
+    ? space(data?.nodes || [], scope)
+    : preview
+      ? current && data
+        ? view(data, current).nodes
+        : []
+      : data?.nodes || [];
+  const common = shared(space(data?.nodes || []));
   const allowed = trainer || current?.downloads;
   function navigate(id = '') {
     go(id);
     search('');
     change(null);
   }
-  function switchView(id = '', library = false) {
+  function switchView(id = '', library = false, owner = '') {
+    choose(owner);
+    pick(false);
     navigate();
     see(id);
     lib(library);
@@ -223,6 +240,7 @@ export default function Portal({
         const body = new FormData();
         for (const [key, value] of Object.entries({
           op: 'upload',
+          scope,
           parent,
           id,
           rev: String(rev),
@@ -248,7 +266,7 @@ export default function Portal({
         Number(!!a.blob) - Number(!!b.blob) ||
         a.name.localeCompare(b.name, 'fr'),
     );
-  const percent = Math.ceil((usage(nodes) * 100) / quota);
+  const percent = Math.ceil((usage(data?.nodes || []) * 100) / quota);
   const toggle = (values: string[], id: string) =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
   return (
@@ -321,7 +339,7 @@ export default function Portal({
                   Sessions
                 </button>
                 <button
-                  className={trainer && library ? 'primary' : ''}
+                  className={trainer && library && !scope ? 'primary' : ''}
                   onClick={() => switchView('', true)}
                 >
                   Bibliothèque
@@ -431,11 +449,23 @@ export default function Portal({
                           : s.open
                             ? 'Hors période'
                             : 'Accès fermé'}{' '}
-                        · {s.provider}
+                        ·{' '}
+                        {s.kind === 'inter'
+                          ? 'Inter-entreprises'
+                          : 'Intra-entreprise'}{' '}
+                        {s.provider}
                       </small>
                       <h2>{s.company}</h2>
                       <p>
-                        {[s.site, s.title, s.count && s.count + ' salariés']
+                        {[
+                          s.site,
+                          s.title,
+                          s.count &&
+                            s.count +
+                              (s.kind === 'inter'
+                                ? ' participants'
+                                : ' salariés'),
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
@@ -445,9 +475,13 @@ export default function Portal({
                       </p>
                       <Share session={s} />
                       <nav>
-                        <button className="primary" onClick={() => edit(s)}>
-                          Modifier
+                        <button
+                          className="primary"
+                          onClick={() => switchView('', true, s.id)}
+                        >
+                          Documents
                         </button>
+                        <button onClick={() => edit(s)}>Modifier</button>
                         <button onClick={() => switchView(s.id)}>Aperçu</button>
                         <button
                           onClick={() =>
@@ -493,7 +527,30 @@ export default function Portal({
               >
                 <h1>{draft.id ? 'Modifier la session' : 'Nouvelle session'}</h1>
                 <label>
-                  Code documents de l’entreprise
+                  Type de formation
+                  <select
+                    value={draft.kind || 'intra'}
+                    onChange={(e) =>
+                      edit({
+                        ...draft,
+                        kind: e.target.value === 'inter' ? 'inter' : 'intra',
+                        company: '',
+                        site: '',
+                        count: '',
+                      })
+                    }
+                  >
+                    <option value="intra">Intra-entreprise</option>
+                    <option value="inter">Inter-entreprises</option>
+                  </select>
+                </label>
+                <p>
+                  {draft.kind === 'inter'
+                    ? 'Un dossier commun à tous les participants de cette session. Aucun nom d’entreprise requis.'
+                    : 'Un dossier réservé à cette session. Seul le nom de l’entreprise est obligatoire.'}
+                </p>
+                <label>
+                  Code documents
                   <input
                     value={draft.code}
                     onChange={(e) =>
@@ -523,25 +580,34 @@ export default function Portal({
                 </label>
                 <p>
                   Deux codes distincts, chacun de 6 à 16 lettres ou chiffres. Le
-                  code documents ouvre uniquement le dossier de cette
-                  entreprise. Le code ateliers donne accès aux activités
-                  sélectionnées.
+                  code documents ouvre uniquement le dossier de cette session.
+                  Le code ateliers donne accès aux activités sélectionnées.
                 </p>
                 <div className="fields">
                   {Object.entries({
-                    company: 'Entreprise',
-                    site: 'Établissement',
+                    company:
+                      draft.kind === 'inter'
+                        ? 'Nom du groupe (facultatif)'
+                        : 'Entreprise *',
+                    site: draft.kind === 'inter' ? 'Lieu' : 'Établissement',
                     title: 'Formation',
                     provider: 'Organisme',
-                    count: 'Effectif',
+                    count:
+                      draft.kind === 'inter'
+                        ? 'Nombre de participants'
+                        : 'Effectif',
                     from: 'Accès à partir du',
                   }).map(([k, label]) => (
                     <label key={k}>
                       {label}
                       <input
                         readOnly={k === 'from' && !!draft.id && !!draft.until}
-                        list={k === 'company' ? 'companies' : undefined}
-                        required={['company', 'title'].includes(k)}
+                        list={
+                          k === 'company' && draft.kind !== 'inter'
+                            ? 'companies'
+                            : undefined
+                        }
+                        required={k === 'company' && draft.kind !== 'inter'}
                         type={['from', 'until'].includes(k) ? 'date' : 'text'}
                         value={String(draft[k as keyof Session])}
                         onChange={(e) =>
@@ -560,11 +626,15 @@ export default function Portal({
                   {!draft.from && ' si ouverture aujourd’hui'}
                 </p>
                 <datalist id="companies">
-                  {[...new Set(data.sessions.map((s) => s.company))].map(
-                    (c) => (
-                      <option key={c}>{c}</option>
+                  {[
+                    ...new Set(
+                      data.sessions
+                        .filter((s) => s.kind !== 'inter')
+                        .map((s) => s.company),
                     ),
-                  )}
+                  ].map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
                 </datalist>
                 <label>
                   <input
@@ -605,45 +675,11 @@ export default function Portal({
                       </label>
                     ))}
                 </div>
-                <h2>Dossier de l’entreprise · {draft.company}</h2>
                 <p>
-                  Chaque dossier sélectionné inclut son contenu actuel et futur.
-                  Les éléments privés restent masqués.
+                  {draft.id
+                    ? 'Gérez les fichiers depuis le bouton Documents de la session.'
+                    : 'Le dossier de la session sera créé et ouvert à l’enregistrement.'}
                 </p>
-                {nodes
-                  .filter((n) => !path(nodes, n.id).some((x) => x.private))
-                  .sort((a, b) =>
-                    full(nodes, a.id).localeCompare(full(nodes, b.id)),
-                  )
-                  .map((n) => {
-                    const inherited = path(nodes, n.parent).some((x) =>
-                      draft.grants.includes(x.id),
-                    );
-                    return (
-                      <label
-                        key={n.id}
-                        style={{
-                          paddingLeft: 16 * path(nodes, n.parent).length,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          disabled={inherited}
-                          checked={inherited || draft.grants.includes(n.id)}
-                          onChange={() =>
-                            edit({
-                              ...draft,
-                              grants: toggle(draft.grants, n.id).filter(
-                                (id) =>
-                                  id === n.id || !branch(nodes, n.id).has(id),
-                              ),
-                            })
-                          }
-                        />
-                        {n.blob ? n.name : <b>{n.name}</b>}
-                      </label>
-                    );
-                  })}
                 <nav className="actions">
                   <button className="primary">Enregistrer</button>
                   <button type="button" onClick={() => edit(null)}>
@@ -711,7 +747,9 @@ export default function Portal({
               <>
                 <h2>
                   {trainer
-                    ? 'Bibliothèque centrale'
+                    ? company
+                      ? 'Documents · ' + company
+                      : 'Bibliothèque commune'
                     : 'Mes ressources de formation'}
                 </h2>
                 {trainer && (
@@ -721,8 +759,8 @@ export default function Portal({
                         percent >= 90 ? 'high' : percent >= 75 ? 'warn' : ''
                       }
                     >
-                      <progress max={quota} value={usage(nodes)} />{' '}
-                      {format(usage(nodes))} sur 1 Go · {percent}%{' '}
+                      <progress max={quota} value={usage(data?.nodes || [])} />{' '}
+                      {format(usage(data?.nodes || []))} sur 1 Go · {percent}%{' '}
                       {percent >= 75 && '· Espace bientôt saturé'}
                     </div>
                     <nav>
@@ -750,16 +788,61 @@ export default function Portal({
                         </label>
                       ))}
                     </nav>
-                    <p>
-                      Les ajouts dans un dossier partagé sont visibles par les
-                      groupes concernés.
-                    </p>
+                    {scope ? (
+                      <>
+                        <nav>
+                          <button onClick={() => pick(!picker)}>
+                            {picker
+                              ? 'Fermer la sélection'
+                              : 'Ajouter depuis la bibliothèque'}
+                          </button>
+                          <button onClick={() => switchView(scope)}>
+                            Aperçu participant
+                          </button>
+                        </nav>
+                        {picker && (
+                          <article>
+                            <h2>Bibliothèque commune</h2>
+                            <p>
+                              Une copie indépendante sera ajoutée au dossier
+                              ouvert de {company}.
+                            </p>
+                            {!common.length && <p>Aucun élément disponible.</p>}
+                            {common.map((n) => (
+                              <div key={n.id} className="line row">
+                                <span>{full(common, n.id)}</span>
+                                <button
+                                  onClick={() =>
+                                    update({
+                                      op: 'copy',
+                                      source: n.id,
+                                      parent: folder,
+                                    })
+                                  }
+                                >
+                                  Ajouter
+                                </button>
+                              </div>
+                            ))}
+                          </article>
+                        )}
+                        <p>
+                          Seuls les participants de cette session voient ces
+                          documents, sauf ceux réservés au formateur.
+                        </p>
+                      </>
+                    ) : (
+                      <p>
+                        Bibliothèque privée du formateur. Ajoutez des copies
+                        depuis les documents d’une session.
+                      </p>
+                    )}
                   </>
                 )}
                 <div className="line">
                   <nav>
                     <button onClick={() => navigate()}>
-                      {trainer ? 'Tous les dossiers' : current?.company}
+                      {trainer ? company || 'Bibliothèque' : current?.company}
                     </button>
                     {path(nodes, folder).map((n) => (
                       <button key={n.id} onClick={() => navigate(n.id)}>
@@ -884,7 +967,7 @@ export default function Portal({
                                   if (
                                     e.target.files?.length &&
                                     confirm(
-                                      'Remplacer pour toutes les sessions ?',
+                                      'Remplacer ce fichier dans ce dossier ?',
                                     )
                                   ) {
                                     navigate(n.parent);
@@ -898,7 +981,7 @@ export default function Portal({
                             type="button"
                             onClick={() =>
                               confirm(
-                                'Supprimer définitivement cet élément et son contenu dans toutes les sessions ?',
+                                'Supprimer définitivement cet élément et son contenu dans ce dossier ?',
                               ) && update({ op: 'delete', id: n.id })
                             }
                           >

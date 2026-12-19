@@ -1,4 +1,5 @@
 export type Item = {
+  owner?: string;
   id: string;
   parent: string;
   name: string;
@@ -7,6 +8,7 @@ export type Item = {
   private?: boolean;
 };
 export type Session = {
+  kind?: 'inter' | 'intra';
   id: string;
   company: string;
   site: string;
@@ -30,22 +32,54 @@ export type State = {
 };
 export const quota = 1_000_000_000;
 export const usage = (nodes: Item[]) =>
-  nodes.reduce((sum, n) => sum + (n.size || 0), 0);
+  [
+    ...new Map(
+      nodes.filter((n) => n.blob).map((n) => [n.blob, n.size || 0]),
+    ).values(),
+  ].reduce((sum, n) => sum + n, 0);
+export function space(nodes: Item[], owner = '') {
+  return nodes.filter((n) => (n.owner || '') === owner);
+}
+export function shared(nodes: Item[]) {
+  const allowed = new Set(['']);
+  for (const id of allowed)
+    for (const n of nodes) if (!n.private && n.parent === id) allowed.add(n.id);
+  return nodes.filter((n) => allowed.has(n.id));
+}
+export function copyTree(
+  nodes: Item[],
+  source: string,
+  owner: string,
+  parent: string,
+  uuid: () => string,
+) {
+  const pool = shared(space(nodes));
+  const root = pool.find((n) => n.id === source);
+  if (
+    !owner ||
+    !root ||
+    nodes.some(
+      (n) => n.owner === owner && n.parent === parent && n.name === root.name,
+    )
+  )
+    return false;
+  const ids = branch(pool, source);
+  const mapping = new Map([...ids].map((id) => [id, uuid()]));
+  for (const n of pool)
+    if (ids.has(n.id))
+      nodes.push({
+        ...n,
+        owner,
+        id: mapping.get(n.id)!,
+        parent: n.id === source ? parent : mapping.get(n.parent)!,
+      });
+  return true;
+}
 export function branch(nodes: Item[], root: string) {
   const ids = new Set([root]);
   for (const id of ids)
     for (const n of nodes) if (n.parent === id) ids.add(n.id);
   return ids;
-}
-export function visible(nodes: Item[], grants: string[]) {
-  const access = new Set(grants);
-  for (const id of access)
-    for (const n of nodes) if (n.parent === id) access.add(n.id);
-  for (const n of nodes)
-    if (n.private) for (const id of branch(nodes, n.id)) access.delete(id);
-  return nodes
-    .filter((n) => access.has(n.id))
-    .map((n) => ({ ...n, parent: access.has(n.parent) ? n.parent : '' }));
 }
 export function active(
   s: Session,
@@ -60,7 +94,7 @@ export function active(
 export function view(state: State, s: Session) {
   return {
     rev: state.rev,
-    nodes: visible(state.nodes, s.grants)
+    nodes: shared(space(state.nodes, s.id))
       .filter((n) => s.downloads || !n.blob || /\.pdf$/i.test(n.name))
       .map((n) => ({ ...n, blob: n.blob ? 'file' : undefined })),
     sessions: [{ ...s, code: '', workshopCode: undefined, grants: [] }],
