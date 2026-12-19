@@ -22,7 +22,8 @@ import {
 import {
   auth,
   sign,
-  password,
+  verifyPassword,
+  hashPassword,
   equal,
   workshopCode,
   workshopToken,
@@ -38,7 +39,8 @@ const fail = (error: string, status = 400) =>
 const json = (state: State) =>
   NextResponse.json(
     {
-      ...state,
+      rev: state.rev,
+      nodes: state.nodes,
       sessions: state.sessions.map((s) =>
         s.code ? { ...s, workshopCode: workshopCode(s) } : s,
       ),
@@ -146,10 +148,12 @@ export async function POST(req: NextRequest) {
           (!id || s.id === id) &&
           equal(value.toUpperCase(), s.code),
       );
-      if (input.admin ? password() && equal(value, password()!) : s) {
+      if (input.admin ? await verifyPassword(state, input.code) : s) {
         attempts.delete(ip);
         const response = login(
-          input.admin ? sign('admin', '') : sign(s!.id, s!.code),
+          input.admin
+            ? sign('admin', state.admin_hash || '')
+            : sign(s!.id, s!.code),
         );
         if (req.cookies.get('tatwin-ateliers')?.value.split('.')[0] !== s?.id)
           response.cookies.delete('tatwin-ateliers');
@@ -161,6 +165,25 @@ export async function POST(req: NextRequest) {
       return fail('Connexion formateur requise.', 401);
     if (Number(input.rev) !== state.rev)
       return fail('La bibliothèque a changé. Rechargez la page.', 409);
+    if (op === 'password') {
+      if (!(await verifyPassword(state, input.current)))
+        return fail('Mot de passe actuel incorrect.', 403);
+      const next = input.next;
+      if (
+        typeof next !== 'string' ||
+        next.trim().length < 12 ||
+        next.length > 128 ||
+        next !== input.confirmation ||
+        next === input.current
+      )
+        return fail(
+          'Choisissez un nouveau mot de passe de 12 à 128 caractères et confirmez-le.',
+        );
+      state.admin_hash = await hashPassword(next);
+      if (!(await save(state)))
+        return fail('Rechargez la page avant de continuer.', 409);
+      return login(sign('admin', state.admin_hash));
+    }
     const node = state.nodes.find((n) => n.id === id);
     const session = state.sessions.find((s) => s.id === id);
     const old: string[] = [];

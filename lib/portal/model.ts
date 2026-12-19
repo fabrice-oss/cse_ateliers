@@ -22,7 +22,12 @@ export type Session = {
   code: string;
   workshopCode?: string;
 };
-export type State = { rev: number; nodes: Item[]; sessions: Session[] };
+export type State = {
+  admin_hash?: string | null;
+  rev: number;
+  nodes: Item[];
+  sessions: Session[];
+};
 export const quota = 1_000_000_000;
 export const usage = (nodes: Item[]) =>
   nodes.reduce((sum, n) => sum + (n.size || 0), 0);

@@ -153,6 +153,8 @@ export default function Portal({
   admin?: boolean;
   slug?: string;
 }) {
+  const [editingPassword, changePassword] = useState(false),
+    [changed, notify] = useState(false);
   const [data, set] = useState<(State & { cloud?: boolean }) | null>(),
     [error, msg] = useState(''),
     [busy, wait] = useState(''),
@@ -293,9 +295,7 @@ export default function Portal({
             }}
           >
             <small>{admin ? 'Administration' : 'Accès participant'}</small>
-            <h1>
-              {admin ? 'Espace formateur' : 'Mes ressources de formation'}
-            </h1>
+            <h1>{admin ? 'Mon compte' : 'Mes ressources de formation'}</h1>
             <label>
               {admin
                 ? 'Mot de passe formateur'
@@ -326,6 +326,15 @@ export default function Portal({
                 >
                   Bibliothèque
                 </button>
+                <button
+                  aria-expanded={editingPassword}
+                  onClick={() => {
+                    changePassword(!editingPassword);
+                    notify(false);
+                  }}
+                >
+                  Changer mon mot de passe
+                </button>
                 <small>
                   {preview
                     ? 'Aperçu participant'
@@ -334,6 +343,73 @@ export default function Portal({
                       : 'Version locale'}
                 </small>
               </nav>
+            )}
+            {admin && changed && (
+              <p role="status">
+                Mot de passe modifié. Les autres sessions formateur ont été
+                déconnectées.
+              </p>
+            )}
+            {admin && editingPassword && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fields = Object.fromEntries(
+                    new FormData(e.currentTarget),
+                  );
+                  void run(async () => {
+                    await request(api, {
+                      op: 'password',
+                      rev: data.rev,
+                      ...fields,
+                    });
+                    changePassword(false);
+                    notify(true);
+                    await load();
+                  });
+                }}
+              >
+                <h2>Mot de passe formateur</h2>
+                <label>
+                  Mot de passe actuel
+                  <input
+                    type="password"
+                    required
+                    name="current"
+                    autoComplete="current-password"
+                  />
+                </label>
+                <label>
+                  Nouveau mot de passe (12 à 128 caractères)
+                  <input
+                    type="password"
+                    required
+                    name="next"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <label>
+                  Confirmer le nouveau mot de passe
+                  <input
+                    type="password"
+                    required
+                    name="confirmation"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <nav>
+                  <button className="primary">
+                    Enregistrer le mot de passe
+                  </button>
+                  <button type="button" onClick={() => changePassword(false)}>
+                    Annuler
+                  </button>
+                </nav>
+              </form>
             )}
             {trainer && !library && !draft && (
               <>

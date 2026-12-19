@@ -32,7 +32,7 @@ function local() {
 export async function read(): Promise<State> {
   if (cloud) {
     const [data] = await (
-      await rest(table + '&select=rev,nodes,sessions')
+      await rest(table + '&select=rev,nodes,sessions,admin_hash')
     ).json();
     if (!data) throw Error();
     return data;
