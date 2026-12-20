@@ -1,6 +1,5 @@
 import Orbit from './orbit';
 import s from './catalogue.module.css';
-import Mast from './mast';
 const entries = [
   [
     'Espace participants',
@@ -16,7 +15,6 @@ const entries = [
 export default function Home() {
   return (
     <main className={s.home} id="top">
-      <Mast />
       <nav
         className={s.entries + ' northernHome'}
         aria-label="Espaces"

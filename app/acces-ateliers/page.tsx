@@ -1,13 +1,11 @@
 'use client';
 import { useState } from 'react';
-import Mast from '../mast';
 import '../ressources/portal.css';
 export default function Access() {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   return (
     <main id="top">
-      <Mast back />
       <div className="portal">
         <section>
           <form

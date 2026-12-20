@@ -1,3 +1,4 @@
+import Mast from './mast';
 import SiteFooter from './site-footer';
 import type { Metadata } from 'next';
 import './globals.css';
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="fr"><body><PageTransitionLoader />{children}<SiteFooter /></body></html>;
+  return <html lang="fr"><body><PageTransitionLoader /><Mast />{children}<SiteFooter /></body></html>;
 }

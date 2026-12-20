@@ -1,17 +1,17 @@
 import Link from 'next/link';
-import s from './catalogue.module.css';
-export default function Mast({ back = false }: { back?: boolean }) {
+export default function Mast() {
   return (
-    <header className={s.mast}>
-      {back && <Link href="/">← Accueil</Link>}
+    <header className="tatwinBar">
+      <Link
+        href="/"
+        aria-label="Ateliers formations CSE par Fabrice Avrila — Accueil"
+      >
+        <strong>Ateliers formations CSE</strong> <em>par Fabrice Avrila</em>
+      </Link>
       <div>
-        <strong>Ateliers formations CSE</strong> <span>par Fabrice Avrila</span>
+        <span id="mastLogout" />
+        <a href="/formateur">Administrateurs</a>
       </div>
-      {!back && (
-        <Link className={s.account} href="/formateur">
-          Mon compte
-        </Link>
-      )}
     </header>
   );
 }

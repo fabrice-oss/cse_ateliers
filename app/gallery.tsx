@@ -73,8 +73,7 @@ export default function Gallery({
               <small>{item.meta}</small>
             </>
           );
-          return (direct || !d) &&
-            (item.href || (!item.open && item.download)) ? (
+          return !d && (item.href || (!item.open && item.download)) ? (
             <a
               key={item.id}
               {...props}
@@ -87,7 +86,7 @@ export default function Gallery({
             <button
               key={item.id}
               {...props}
-              onClick={() => (d && !direct ? move(i) : item.open?.())}
+              onClick={() => (d ? move(i) : item.open?.())}
               disabled={!d && !item.open}
             >
               {content}

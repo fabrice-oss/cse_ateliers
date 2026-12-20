@@ -1,6 +1,6 @@
 'use client';
 import Gallery from '../gallery';
-import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -190,7 +190,10 @@ export default function Portal({
 }) {
   const [editingPassword, changePassword] = useState(false),
     [changed, notify] = useState(false);
-  const [data, set] = useState<(State & { cloud?: boolean }) | null>(),
+  const [data, set] = useState<
+      | (State & { cloud?: boolean; choices?: { id: string; label: string }[] })
+      | null
+    >(),
     [error, msg] = useState(''),
     [busy, wait] = useState(''),
     [scope, choose] = useState(''),
@@ -310,27 +313,22 @@ export default function Portal({
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
   return (
     <main className="portal" id="top">
-      <header>
-        <Link prefetch={false} href="/">
-          ← Accueil
-        </Link>
-        {data ? (
+      {data &&
+        typeof document !== 'undefined' &&
+        document.getElementById('mastLogout') &&
+        createPortal(
           <button
             onClick={() =>
               run(async () => {
                 await request(api, { op: 'logout' });
-                window.location.assign(admin ? '/formateur' : '/ressources');
+                window.location.replace(admin ? '/formateur' : '/ressources');
               })
             }
           >
             Déconnexion
-          </button>
-        ) : (
-          <span>
-            <b>Ateliers formations CSE</b> par Fabrice Avrila
-          </span>
+          </button>,
+          document.getElementById('mastLogout')!,
         )}
-      </header>
       <section>
         {error && (
           <div role="alert">
@@ -757,6 +755,32 @@ export default function Portal({
                 </nav>
               </form>
             )}
+            {data.choices &&
+              (data.choices.length ? (
+                <select
+                  aria-label="Session de formation"
+                  style={{ maxWidth: '100%', width: 'auto' }}
+                  value={current?.id}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    run(async () =>
+                      set(
+                        await request(
+                          api + '?session=' + encodeURIComponent(id),
+                        ),
+                      ),
+                    );
+                  }}
+                >
+                  {data.choices.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p>Aucune session disponible.</p>
+              ))}
             {!trainer && current && (
               <>
                 <div className="resourceBar">

@@ -23,8 +23,15 @@ export async function proxy(request: NextRequest) {
     r.headers.set('Cache-Control', 'private, no-store');
     return r;
   };
+  if (path === '/acces-ateliers') {
+    const admin = await current('', request.cookies.get('tatwin-docs')?.value);
+    return admin ? redirect('/ateliers') : NextResponse.next();
+  }
   if (!catalog && !availableWorkshops.has(owner)) return redirect('/ateliers');
-  const session = await current(request.cookies.get('tatwin-ateliers')?.value);
+  const session = await current(
+    request.cookies.get('tatwin-ateliers')?.value,
+    request.cookies.get('tatwin-docs')?.value,
+  );
   if (!session) {
     if (media) return new NextResponse(null, { status: 401 });
     return redirect(
@@ -42,6 +49,7 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
+    '/acces-ateliers',
     '/ateliers/:path*',
     '/api/quiz-:id/:path*',
     '/api/expression/:path*',

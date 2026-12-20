@@ -39,9 +39,10 @@ const headers = {
 };
 const fail = (error: string, status = 400) =>
   NextResponse.json({ error }, { headers, status });
-const json = (state: State) =>
+const json = (state: State, choices?: { id: string; label: string }[]) =>
   NextResponse.json(
     {
+      choices,
       rev: state.rev,
       nodes: state.nodes,
       sessions: state.sessions.map((s) =>
@@ -72,6 +73,29 @@ export async function GET(req: NextRequest) {
     const admin = user === 'admin';
     const data = admin ? state : view(state, user);
     if (!p.has('file')) {
+      if (admin && p.has('session') && !p.has('admin')) {
+        const selected = p.get('session');
+        const sessions = [...state.sessions].sort(
+          (a, b) =>
+            Number(active(b)) - Number(active(a)) ||
+            b.from.localeCompare(a.from),
+        );
+        const session = selected
+          ? sessions.find((s) => s.id === selected)
+          : sessions[0];
+        if (selected && !session) return fail('Session introuvable.', 404);
+        return json(
+          session
+            ? view(state, session)
+            : { rev: state.rev, nodes: [], sessions: [] },
+          sessions.map((s) => ({
+            id: s.id,
+            label: [s.company, s.title, s.from.split('-').reverse().join('/')]
+              .filter(Boolean)
+              .join(' · '),
+          })),
+        );
+      }
       if (
         admin !== p.has('admin') ||
         (!admin && p.get('session') && p.get('session') !== user.id)
@@ -251,11 +275,13 @@ export async function POST(req: NextRequest) {
         kind,
         id: key,
         code: participant,
-        company: kind === 'inter' && (!clean(d.company) ||
-          clean(d.company) === interLabel(session?.from || '') ||
-          clean(d.company) === 'Inter-entreprises · ' + key.slice(0, 6))
-          ? interLabel(begin)
-          : clean(d.company),
+        company:
+          kind === 'inter' &&
+          (!clean(d.company) ||
+            clean(d.company) === interLabel(session?.from || '') ||
+            clean(d.company) === 'Inter-entreprises · ' + key.slice(0, 6))
+            ? interLabel(begin)
+            : clean(d.company),
         site: clean(d.site),
         provider: clean(d.provider),
         count: clean(d.count),

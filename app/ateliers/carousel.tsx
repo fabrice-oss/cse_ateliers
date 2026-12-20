@@ -1,6 +1,5 @@
 'use client';
 import Gallery from '../gallery';
-import Mast from '../mast';
 import s from '../catalogue.module.css';
 type Workshop = {
   title: string;
@@ -12,7 +11,6 @@ type Workshop = {
 export default function Carousel({ items }: { items: Workshop[] }) {
   return (
     <main className={s.home} id="top">
-      <Mast back />
       <button
         className={s.leave}
         onClick={async () => {

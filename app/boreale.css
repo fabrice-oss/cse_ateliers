@@ -288,3 +288,65 @@
     padding: 8px;
   }
 }
+.tatwinBar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #080b1b;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4%;
+  gap: 8px;
+  min-height: 60px;
+}
+.tatwinBar > a {
+  font: 19px Arial;
+  text-decoration: none;
+}
+.tatwinBar em {
+  font: italic 20px Georgia;
+  color: #e7e4ff;
+}
+.tatwinBar div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tatwinBar div a,
+.tatwinBar button {
+  font: bold 14px Arial;
+  cursor: pointer;
+}
+.tatwinBar div a {
+  border-radius: 25px;
+  padding: 11px 17px;
+  background: #38317a;
+  text-decoration: none;
+}
+@media (max-width: 740px) {
+  .tatwinBar > a,
+  .tatwinBar em {
+    font-size: 14px;
+  }
+  .tatwinBar em {
+    display: block;
+  }
+  .tatwinBar div {
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+  .tatwinBar div a,
+  .tatwinBar button {
+    font-size: 12px;
+  }
+  .tatwinBar div a {
+    padding: 7px 10px;
+  }
+}
+@media print {
+  .tatwinBar {
+    display: none;
+  }
+}
