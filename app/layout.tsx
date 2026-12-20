@@ -7,14 +7,14 @@ import PageTransitionLoader from './page-transition-loader';
 
 export const metadata: Metadata = {
   applicationName: 'Tatwin',
-  manifest: '/manifest.webmanifest',
+  manifest: '/manifest.webmanifest?v=2',
   appleWebApp: { capable: true, title: 'Tatwin' },
   icons: {
     icon: [16, 32, 48].map(size => ({
-      url: '/tatwin-' + size + '.png', sizes: size + 'x' + size, type: 'image/png',
+      url: '/tatwin-' + size + '.png?v=2', sizes: size + 'x' + size, type: 'image/png',
     })),
-    shortcut: '/favicon.ico',
-    apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    shortcut: '/favicon.ico?v=2',
+    apple: { url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' },
   },
   title: 'Les outils CSE | Tatwin',
   description: 'Des ateliers pédagogiques en ligne pour analyser des situations de travail et accompagner les élus du CSE.',

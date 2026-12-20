@@ -1,3 +1,4 @@
+import HomeLink from './home-link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { auth } from '../lib/portal/auth';
@@ -14,7 +15,7 @@ export default async function Mast() {
         <strong>Les outils CSE</strong>
       </a>
       <div>
-        <a href="/">Accueil</a>
+        <HomeLink />
         {user ? <Logout /> : <a href="/formateur">Administrateurs</a>}
       </div>
     </header>
