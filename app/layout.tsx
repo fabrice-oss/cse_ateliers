@@ -11,9 +11,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Tatwin' },
   icons: {
     icon: [16, 32, 48].map(size => ({
-      url: '/tatwin-' + size + '.png?v=2', sizes: size + 'x' + size, type: 'image/png',
+      url: '/tatwin-' + size + '.png?v=3', sizes: size + 'x' + size, type: 'image/png',
     })),
-    shortcut: '/favicon.ico?v=2',
+    shortcut: '/favicon.ico?v=3',
     apple: { url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' },
   },
   title: 'Les outils CSE | Tatwin',

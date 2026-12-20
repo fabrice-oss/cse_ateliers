@@ -16,7 +16,10 @@ export default async function Mast() {
       </a>
       <div>
         <HomeLink />
-        {user ? <Logout /> : <a href="/formateur">Administrateurs</a>}
+        {(!user || user === 'admin') && (
+          <a href="/formateur">Administrateur</a>
+        )}
+        {user && <Logout />}
       </div>
     </header>
   );

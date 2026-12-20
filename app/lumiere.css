@@ -626,3 +626,13 @@ body .panneau h1 {
     outline: 3px solid #0071e3;
   }
 }
+@media (max-width: 500px) {
+  body .tatwinBar:has(div > :nth-child(3)) {
+    flex-direction: column;
+    gap: 2px;
+  }
+  body .tatwinBar:has(div > :nth-child(3)) div {
+    width: 100%;
+    justify-content: space-evenly;
+  }
+}
