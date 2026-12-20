@@ -15,9 +15,11 @@ type Cover = {
 export default function Gallery({
   items,
   name,
+  direct = false,
 }: {
   items: Cover[];
   name: string;
+  direct?: boolean;
 }) {
   const [selected, set] = useState('');
   const start = useRef(0);
@@ -71,15 +73,21 @@ export default function Gallery({
               <small>{item.meta}</small>
             </>
           );
-          return !d && (item.href || (!item.open && item.download)) ? (
-            <a key={item.id} {...props} href={item.href || item.download} download={!item.href}>
+          return (direct || !d) &&
+            (item.href || (!item.open && item.download)) ? (
+            <a
+              key={item.id}
+              {...props}
+              href={item.href || item.download}
+              download={!item.href}
+            >
               {content}
             </a>
           ) : (
             <button
               key={item.id}
               {...props}
-              onClick={() => (d ? move(i) : item.open?.())}
+              onClick={() => (d && !direct ? move(i) : item.open?.())}
               disabled={!d && !item.open}
             >
               {content}
@@ -97,14 +105,14 @@ export default function Gallery({
             ←
           </button>
         )}
-        {active.href ? (
+        {direct ? null : active.href ? (
           <a href={active.href}>{active.action}</a>
         ) : active.open ? (
           <button className="go" onClick={active.open}>
             {active.action}
           </button>
         ) : null}
-        {active.download && (
+        {!direct && active.download && (
           <a href={active.download} download>
             Télécharger ↓
           </a>

@@ -289,17 +289,22 @@ export default function Portal({
     }, 'Import…');
   }
   const [listMode, setListMode] = useState(false);
-  const listed = nodes
-    .filter((n) =>
-      query
-        ? n.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())
-        : n.parent === folder,
-    )
-    .sort(
-      (a, b) =>
-        Number(!!a.blob) - Number(!!b.blob) ||
-        a.name.localeCompare(b.name, 'fr'),
-    );
+  const listed = trainer
+    ? nodes
+        .filter((n) =>
+          query
+            ? n.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())
+            : n.parent === folder,
+        )
+        .sort(
+          (a, b) =>
+            Number(!!a.blob) - Number(!!b.blob) ||
+            a.name.localeCompare(b.name, 'fr'),
+        )
+    : nodes
+        .filter((n) => n.blob)
+        .map((n) => ({ ...n, parent: '' }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   const percent = Math.ceil((usage(data?.nodes || []) * 100) / quota);
   const toggle = (values: string[], id: string) =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
@@ -754,53 +759,66 @@ export default function Portal({
             )}
             {!trainer && current && (
               <>
-                <article className="company">
-                  <small>
-                    {current.provider} · {current.site || 'Espace de formation'}
-                  </small>
-                  <h1>{current.company}</h1>
-                  <p>
-                    {current.title}
-                    {current.until &&
-                      ' · Disponible jusqu’au ' +
-                        current.until.split('-').reverse().join('/')}
-                  </p>
-                </article>
-                <a className="calendarLink" href="/ressources/calendrier">
-                  <div>
-                    <div className="calendarMeta">
-                      <small>Outil de programmation</small>
-                      <Countdown session={current} />
-                    </div>
-                    <h2>Mon calendrier CSE</h2>
-                    <p>
-                      Pour bien démarrer votre mandat après la formation, vous
-                      disposez d’un mois pour planifier vos réunions, vos
-                      inspections et vos actions de prévention. Exportez votre
-                      calendrier en PDF pour le conserver.
-                    </p>
+                <div className="resourceBar">
+                  <h1>Mes ressources formation</h1>
+                  <Countdown session={current} />
+                  <button onClick={() => setListMode(!listMode)}>
+                    {listMode ? 'Vue galerie' : 'Vue liste'}
+                  </button>
+                  {allowed && listed.length > 0 && (
+                    <button
+                      onClick={() =>
+                        run(() => zip(listed, ''), 'Préparation du ZIP…')
+                      }
+                    >
+                      Télécharger le dossier ↓
+                    </button>
+                  )}
+                </div>
+                {listMode ? (
+                  <div className="resourceList">
+                    <a href="/ressources/calendrier">Mon calendrier CSE ↗</a>
+                    {listed.map((n) =>
+                      allowed ? (
+                        <a key={n.id} href={link(n.id)} download>
+                          {n.name} ↓
+                        </a>
+                      ) : (
+                        <button key={n.id} onClick={() => show(n)}>
+                          {n.name}
+                        </button>
+                      ),
+                    )}
                   </div>
-                  <strong>Ouvrir mon calendrier →</strong>
-                </a>
-                <nav>
-                  {[...current.workshops]
-                    .sort((a, b) => title(a).localeCompare(title(b)))
-                    .map((w) => (
-                      <a key={w} href={w}>
-                        {title(w)} ↗
-                      </a>
-                    ))}
-                </nav>
+                ) : (
+                  <Gallery
+                    direct
+                    name="Mes ressources"
+                    items={[
+                      {
+                        id: 'calendar',
+                        title: 'Mon calendrier CSE',
+                        label: 'Tatwin · Outil',
+                        meta: 'Ouvrir ↗',
+                        href: '/ressources/calendrier',
+                      },
+                      ...listed.map((n) => ({
+                        id: n.id,
+                        title: n.name,
+                        label: 'Tatwin · ' + n.name.split('.').pop(),
+                        meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
+                        download: allowed ? link(n.id) : undefined,
+                        open: allowed ? undefined : () => show(n),
+                      })),
+                    ]}
+                  />
+                )}
               </>
             )}
-            {(library || !trainer) && (
+            {trainer && library && (
               <>
                 <h2>
-                  {trainer
-                    ? company
-                      ? 'Documents · ' + company
-                      : 'Bibliothèque commune'
-                    : 'Mes ressources de formation'}
+                  {company ? 'Documents · ' + company : 'Bibliothèque commune'}
                 </h2>
                 {trainer && (
                   <>
@@ -922,161 +940,126 @@ export default function Portal({
                     {query ? 'Aucun résultat.' : 'Aucun document disponible.'}
                   </p>
                 )}
-                {!trainer && listed.length > 0 && (
-                  <button onClick={() => setListMode(!listMode)}>
-                    {listMode ? 'Vue galerie' : 'Vue liste'}
-                  </button>
-                )}
-                {!trainer && !listMode && (
-                  <Gallery
-                    name="Mes ressources"
-                    items={listed.map((n) => ({
-                      id: n.id,
-                      title: n.name,
-                      label: n.blob
-                        ? 'Tatwin · ' + n.name.split('.').pop()
-                        : 'Tatwin · Dossier',
-                      meta: n.blob ? format(n.size || 0) : 'Dossier',
-                      description: query ? full(nodes, n.parent) : undefined,
-                      open: !n.blob
-                        ? () => navigate(n.id)
-                        : /\.pdf$/i.test(n.name)
-                          ? () => show(n)
-                          : undefined,
-                      action: n.blob ? 'Aperçu' : 'Ouvrir le dossier',
-                      download: n.blob && allowed ? link(n.id) : undefined,
-                    }))}
-                  />
-                )}
-                {(trainer || listMode) &&
-                  listed.map((n) => (
-                    <article key={n.id} className="line row">
-                      <div>
-                        {!n.blob ? (
-                          <button
-                            className="dir"
-                            onClick={() => navigate(n.id)}
-                          >
-                            ▰　{n.name}　→
-                          </button>
-                        ) : (
-                          <>
-                            <small>
-                              {n.name.split('.').pop()} · {format(n.size || 0)}
-                            </small>
-                            <b>{n.name}</b>
-                          </>
-                        )}
-                        {query && <p>{full(nodes, n.parent)}</p>}
-                        {trainer &&
-                          path(nodes, n.id).some((p) => p.private) && (
-                            <small>Privé · formateur</small>
-                          )}
-                      </div>
-                      <nav>
-                        {n.blob && /\.pdf$/i.test(n.name) && (
-                          <button onClick={() => show(n)}>Aperçu</button>
-                        )}
-                        {n.blob && allowed && (
-                          <a href={link(n.id)} download>
-                            Télécharger ↓
-                          </a>
-                        )}
-                        {trainer && (
-                          <button onClick={() => change(n)}>Gérer</button>
-                        )}
-                      </nav>
-                      {item?.id === n.id && (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void update({ ...item, op: 'edit' });
-                          }}
-                        >
-                          <label>
-                            Nom
-                            <input
-                              required
-                              value={item.name}
-                              onChange={(e) =>
-                                change({ ...item, name: e.target.value })
-                              }
-                            />
-                          </label>
-                          <label>
-                            Emplacement
-                            <select
-                              value={item.parent}
-                              onChange={(e) =>
-                                change({ ...item, parent: e.target.value })
-                              }
-                            >
-                              <option value="">Racine</option>
-                              {nodes
-                                .filter(
-                                  (x) =>
-                                    !x.blob && !branch(nodes, n.id).has(x.id),
-                                )
-                                .map((x) => (
-                                  <option key={x.id} value={x.id}>
-                                    {full(nodes, x.id)}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={!!item.private}
-                              onChange={() =>
-                                change({ ...item, private: !item.private })
-                              }
-                            />{' '}
-                            Réserver au formateur
-                          </label>
-                          <nav>
-                            <button className="primary">Enregistrer</button>
-                            <button type="button" onClick={() => change(null)}>
-                              Annuler
-                            </button>
-                            {n.blob && (
-                              <label className="upload">
-                                Remplacer
-                                <input
-                                  type="file"
-                                  onChange={(e) => {
-                                    if (
-                                      e.target.files?.length &&
-                                      confirm(
-                                        'Remplacer ce fichier dans ce dossier ?',
-                                      )
-                                    ) {
-                                      navigate(n.parent);
-                                      upload(
-                                        [e.target.files[0]],
-                                        n.id,
-                                        n.parent,
-                                      );
-                                    }
-                                  }}
-                                />
-                              </label>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                confirm(
-                                  'Supprimer définitivement cet élément et son contenu dans ce dossier ?',
-                                ) && update({ op: 'delete', id: n.id })
-                              }
-                            >
-                              Supprimer
-                            </button>
-                          </nav>
-                        </form>
+                {listed.map((n) => (
+                  <article key={n.id} className="line row">
+                    <div>
+                      {!n.blob ? (
+                        <button className="dir" onClick={() => navigate(n.id)}>
+                          ▰　{n.name}　→
+                        </button>
+                      ) : (
+                        <>
+                          <small>
+                            {n.name.split('.').pop()} · {format(n.size || 0)}
+                          </small>
+                          <b>{n.name}</b>
+                        </>
                       )}
-                    </article>
-                  ))}
+                      {query && <p>{full(nodes, n.parent)}</p>}
+                      {trainer && path(nodes, n.id).some((p) => p.private) && (
+                        <small>Privé · formateur</small>
+                      )}
+                    </div>
+                    <nav>
+                      {n.blob && /\.pdf$/i.test(n.name) && (
+                        <button onClick={() => show(n)}>Aperçu</button>
+                      )}
+                      {n.blob && allowed && (
+                        <a href={link(n.id)} download>
+                          Télécharger ↓
+                        </a>
+                      )}
+                      {trainer && (
+                        <button onClick={() => change(n)}>Gérer</button>
+                      )}
+                    </nav>
+                    {item?.id === n.id && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void update({ ...item, op: 'edit' });
+                        }}
+                      >
+                        <label>
+                          Nom
+                          <input
+                            required
+                            value={item.name}
+                            onChange={(e) =>
+                              change({ ...item, name: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label>
+                          Emplacement
+                          <select
+                            value={item.parent}
+                            onChange={(e) =>
+                              change({ ...item, parent: e.target.value })
+                            }
+                          >
+                            <option value="">Racine</option>
+                            {nodes
+                              .filter(
+                                (x) =>
+                                  !x.blob && !branch(nodes, n.id).has(x.id),
+                              )
+                              .map((x) => (
+                                <option key={x.id} value={x.id}>
+                                  {full(nodes, x.id)}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!!item.private}
+                            onChange={() =>
+                              change({ ...item, private: !item.private })
+                            }
+                          />{' '}
+                          Réserver au formateur
+                        </label>
+                        <nav>
+                          <button className="primary">Enregistrer</button>
+                          <button type="button" onClick={() => change(null)}>
+                            Annuler
+                          </button>
+                          {n.blob && (
+                            <label className="upload">
+                              Remplacer
+                              <input
+                                type="file"
+                                onChange={(e) => {
+                                  if (
+                                    e.target.files?.length &&
+                                    confirm(
+                                      'Remplacer ce fichier dans ce dossier ?',
+                                    )
+                                  ) {
+                                    navigate(n.parent);
+                                    upload([e.target.files[0]], n.id, n.parent);
+                                  }
+                                }}
+                              />
+                            </label>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              confirm(
+                                'Supprimer définitivement cet élément et son contenu dans ce dossier ?',
+                              ) && update({ op: 'delete', id: n.id })
+                            }
+                          >
+                            Supprimer
+                          </button>
+                        </nav>
+                      </form>
+                    )}
+                  </article>
+                ))}
               </>
             )}
           </fieldset>
