@@ -11,19 +11,6 @@ type Workshop = {
 export default function Carousel({ items }: { items: Workshop[] }) {
   return (
     <main className={s.home} id="top">
-      <button
-        className={s.leave}
-        onClick={async () => {
-          const r = await fetch('/api/portail', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Tatwin': '1' },
-            body: JSON.stringify({ op: 'leaveWorkshops' }),
-          });
-          if (r.ok) window.location.replace('/');
-        }}
-      >
-        Quitter l’espace ateliers
-      </button>
       {!items.length ? (
         <p className={s.empty}>Aucun atelier ouvert pour cette session.</p>
       ) : (

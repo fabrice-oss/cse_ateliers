@@ -249,7 +249,6 @@
     padding-top: 14px;
   }
 }
-.leave {align-self:center; margin:18px auto 0; font-weight:600; cursor:pointer; text-decoration:underline;text-underline-offset:4px}
 .entries {max-width:820px}
 .mast a.account{left:auto;right:4%;background:var(--lime);color:var(--ink);border-radius:25px;font:bold 14px Arial;padding:11px 17px;white-space:nowrap}
 @media(max-width:760px){.mast a.account{position:static;font-size:13px;padding:10px 12px}}
