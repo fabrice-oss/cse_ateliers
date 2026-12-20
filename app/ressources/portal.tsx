@@ -1,6 +1,5 @@
 'use client';
 import Gallery from '../gallery';
-import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -423,22 +422,6 @@ export default function Portal({
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
   return (
     <main className="portal" id="top">
-      {data &&
-        typeof document !== 'undefined' &&
-        document.getElementById('mastLogout') &&
-        createPortal(
-          <button
-            onClick={() =>
-              run(async () => {
-                await request(api, { op: 'logout' });
-                window.location.replace(admin ? '/formateur' : '/ressources');
-              })
-            }
-          >
-            Déconnexion
-          </button>,
-          document.getElementById('mastLogout')!,
-        )}
       <section>
         {error && (
           <div role="alert">
@@ -455,7 +438,7 @@ export default function Portal({
               const code = new FormData(e.currentTarget).get('code');
               void run(async () => {
                 await request(api, { op: 'login', code, id: slug, admin });
-                await load();
+                window.location.reload();
               });
             }}
           >

@@ -225,7 +225,7 @@ export default function ConsultationWorkshop({ scenario }: { scenario: Consultat
         </form>
       </section>
 
-      <footer className="footer"><div className="brand"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></div><p>Un outil pédagogique simple pour apprendre en faisant.</p><a href="#top">Retour en haut ↑</a></footer>
+      <footer className="footer"><div className="brand"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></div><p>Un outil pédagogique simple pour apprendre en faisant.</p></footer>
     </main>
   );
 }

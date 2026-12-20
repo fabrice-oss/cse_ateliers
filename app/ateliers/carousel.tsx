@@ -30,12 +30,12 @@ export default function Carousel({ items }: { items: Workshop[] }) {
         <>
           <h1 className="northernTitle">Mes ateliers</h1>
           <Gallery
+            direct
             name="Ateliers"
             items={items.map((w) => ({
               ...w,
               id: w.href,
               label: 'Atelier ' + w.number,
-              action: 'Ouvrir l’atelier ↗',
             }))}
           />
         </>

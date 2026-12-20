@@ -1,6 +1,6 @@
 .portal {
   min-height: calc(100dvh - 150px);
-  background: light-dark(#f3f6f2, #202544);
+  background: #f5f5f7;
   overflow-wrap: anywhere;
   font-size: 15px;
 }
@@ -18,8 +18,8 @@
   justify-content: space-between;
 }
 .portal header {
-  background: light-dark(#0b0b0b, #080b1b);
-  color: light-dark(white, #f6f5ff);
+  background: #0b0b0b;
+  color: white;
   padding: 12px 5%;
   min-height: 62px;
   font-weight: 700;
@@ -51,11 +51,11 @@
 }
 .portal p {
   margin: 6px 0;
-  color: light-dark(#50695e, #8aefef);
+  color: #576173;
 }
 .portal small {
   font: bold 11px Arial;
-  color: light-dark(#19654e, #8aefef);
+  color: #005fbf;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   display: block;
@@ -70,9 +70,9 @@
 .portal .upload,
 .portal .share a[download]:last-child {
   display: inline-block;
-  background: light-dark(white, #181b36);
-  color: light-dark(#164e3b, #8aefef);
-  border: 1px solid light-dark(#bfd2ca, #404465);
+  background: white;
+  color: #1d2738;
+  border: 1px solid #d4deec;
   padding: 10px 14px;
   font-weight: 700;
   font-size: 14px;
@@ -85,22 +85,22 @@
 .portal nav a:hover,
 .portal .upload:hover,
 .portal button.primary {
-  background: light-dark(#11533f, #393283);
-  color: light-dark(white, #f6f5ff);
+  background: #006bd6;
+  color: white;
 }
 .portal article,
 .portal form {
-  border: 1px solid light-dark(var(--line), #404465);
+  border: 1px solid var(--line);
   padding: 24px;
   border-radius: 16px;
-  background: light-dark(white, #181b36);
+  background: white;
   min-width: 0;
 }
 .portal .gate {
   margin: 6vh auto;
   width: min(100%, 510px);
   padding: clamp(22px, 4vw, 44px);
-  border-top: 6px solid light-dark(var(--green), #58d8dc);
+  border-top: 6px solid var(--green);
   box-shadow: 0 15px 48px #113f3310;
 }
 .portal .gate h1 {
@@ -122,8 +122,8 @@
 .portal input:not([type='checkbox']),
 .portal select {
   display: block;
-  background: light-dark(white, #181b36);
-  border: 1px solid light-dark(#afc4ba, #404465);
+  background: white;
+  border: 1px solid #d4deec;
   border-radius: 7px;
   padding: 11px;
   width: 100%;
@@ -139,7 +139,7 @@
   height: 17px;
   margin-right: 9px;
   vertical-align: middle;
-  accent-color: light-dark(var(--green), #8aefef);
+  accent-color: var(--green);
 }
 .portal .upload {
   position: relative;
@@ -155,7 +155,7 @@
   height: 100%;
 }
 .portal .upload:focus-within {
-  outline: 2px solid light-dark(var(--green), #58d8dc);
+  outline: 2px solid var(--green);
 }
 .portal .fields,
 .portal .cards {
@@ -169,15 +169,15 @@
   margin-top: 16px;
 }
 .portal .company {
-  background: light-dark(#103c32, #393283);
-  color: light-dark(white, #f6f5ff);
+  background: #123864;
+  color: white;
   padding: 26px 32px;
 }
 .portal .company small {
-  color: light-dark(var(--lime), #8aefef);
+  color: var(--lime);
 }
 .portal .company p {
-  color: light-dark(white, #f6f5ff);
+  color: white;
 }
 .portal .row {
   margin: 8px 0;
@@ -193,7 +193,7 @@
 }
 .portal .row form {
   width: 100%;
-  background: light-dark(var(--soft), #202544);
+  background: var(--soft);
 }
 .portal .dir {
   border: 0;
@@ -201,7 +201,7 @@
   padding: 10px;
 }
 .portal .share {
-  background: light-dark(var(--soft), #202544);
+  background: var(--soft);
   padding: 12px;
   margin: 16px 0;
   border-radius: 10px;
@@ -220,7 +220,7 @@
   position: sticky;
   bottom: 8px;
   z-index: 2;
-  background: light-dark(#eef4ef, #202544);
+  background: #edf4ff;
   padding: 10px;
   border-radius: 10px;
 }
@@ -228,22 +228,22 @@
 .portal [role='status'] {
   top: 12px;
   bottom: auto;
-  background: light-dark(#8d342b, #662d49);
-  color: light-dark(white, #f6f5ff);
+  background: #8d342b;
+  color: white;
   z-index: 4;
 }
 .portal [role='status'] {
-  background: light-dark(var(--green), #393283);
+  background: var(--green);
 }
 .portal progress {
-  accent-color: light-dark(var(--green), #8aefef);
+  accent-color: var(--green);
   margin-right: 8px;
 }
 .portal .warn {
-  color: light-dark(#995100, #ffacba);
+  color: #995100;
 }
 .portal .high {
-  color: light-dark(#a51a15, #ffacba);
+  color: #a51a15;
 }
 .portal dialog {
   margin: auto;
@@ -255,8 +255,8 @@
   background: #0b1e19cc;
 }
 .portal dialog button {
-  background: light-dark(#ac362a, #662d49);
-  color: light-dark(white, #f6f5ff);
+  background: #ac362a;
+  color: white;
   margin-bottom: 8px;
 }
 .portal iframe {
@@ -285,14 +285,14 @@
     width: 100%;
   }
 }
-.portal .calendarLink{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;margin:20px 0;background:light-dark(#104938, #393283);color:light-dark(white, #f6f5ff);padding:24px 30px;border-radius:16px}
-.portal .calendarLink small{color:light-dark(var(--lime), #8aefef)}
+.portal .calendarLink{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;margin:20px 0;background:#123864;color:white;padding:24px 30px;border-radius:16px}
+.portal .calendarLink small{color:var(--lime)}
 .portal .calendarLink h2{margin:8px 0;font-size:34px}
-.portal .calendarLink p{color:light-dark(white, #f6f5ff);max-width:62ch}
-.portal .calendarLink strong{padding:14px 20px;border-radius:26px;background:light-dark(var(--lime), #38317a);color:light-dark(#123c31, #8aefef)}
-.portal .calendarLink:hover strong{background:light-dark(white, #181b36)}
+.portal .calendarLink p{color:white;max-width:62ch}
+.portal .calendarLink strong{padding:14px 20px;border-radius:26px;background:var(--lime);color:#1d2738}
+.portal .calendarLink:hover strong{background:white}
 .portal .calendarMeta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.portal .calendarDays{background:light-dark(#e5f7ea, #202544);color:light-dark(#103d32, #8aefef);padding:5px 12px;border-radius:20px;font:bold 14px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.portal .calendarDays{background:#f5f5f7;color:#1d2738;padding:5px 12px;border-radius:20px;font:bold 14px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}
 .portal .periodBox{margin:12px 0 22px;padding:16px;border-radius:16px;background:#141730;border:1px solid #414569}
 .portal .periodBox nav{gap:6px;margin-top:10px}
 .portal .periodBox button{padding:8px 12px;border-radius:20px}

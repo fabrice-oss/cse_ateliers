@@ -1,16 +1,21 @@
-import Link from 'next/link';
-export default function Mast() {
+import Image from 'next/image';
+import { cookies } from 'next/headers';
+import { auth } from '../lib/portal/auth';
+import { read } from '../lib/portal/store';
+import Logout from './logout';
+
+export default async function Mast() {
+  const token = (await cookies()).get('tatwin-docs')?.value;
+  const user = token ? auth(await read(), token) : null;
   return (
     <header className="tatwinBar">
-      <Link
-        href="/"
-        aria-label="Ateliers formations CSE par Fabrice Avrila — Accueil"
-      >
-        <strong>Ateliers formations CSE</strong> <em>par Fabrice Avrila</em>
-      </Link>
+      <a href="/" aria-label="Les outils CSE — Accueil">
+        <Image src="/tatwin.png" alt="Tatwin" width={48} height={48} priority />
+        <strong>Les outils CSE</strong>
+      </a>
       <div>
-        <span id="mastLogout" />
-        <a href="/formateur">Administrateurs</a>
+        <a href="/">Accueil</a>
+        {user ? <Logout /> : <a href="/formateur">Administrateurs</a>}
       </div>
     </header>
   );

@@ -1,13 +1,13 @@
 .home {
-  background: light-dark(#f4f6f2, #202544);
+  background: #f5f5f7;
   min-height: calc(100svh - 144px);
   display: flex;
   flex-direction: column;
-  color: light-dark(#123b31, #f3f1ff);
+  color: #1d2738;
 }
 .mast {
-  background: light-dark(#0b0b0b, #080b1b);
-  color: light-dark(white, #f6f5ff);
+  background: #0b0b0b;
+  color: white;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21,7 +21,7 @@
   font:
     italic 20px Georgia,
     serif;
-  color: light-dark(#e4ebdf, #f6f5ff);
+  color: #edf4ff;
   margin-left: 5px;
 }
 .mast a {
@@ -45,26 +45,26 @@
 .entries a {
   border-radius: 22px;
   padding: clamp(20px, 3vw, 38px);
-  background: light-dark(white, #181b36);
+  background: white;
   min-height: clamp(250px, 24vw, 320px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  border: 1px solid light-dark(#d5e2da, #404465);
+  border: 1px solid #d4deec;
   transition:
     transform 0.2s,
     box-shadow 0.2s;
 }
 .entries a:nth-child(2) {
-  background: light-dark(#e1ece5, #202544);
+  background: #edf4ff;
 }
 .entries a:last-child {
-  background: light-dark(#103e34, #393283);
-  color: light-dark(white, #f6f5ff);
+  background: #123864;
+  color: white;
 }
 .entries a:last-child svg {
-  color: light-dark(var(--lime), #8aefef);
+  color: var(--lime);
 }
 .entries a:hover {
   transform: translateY(-5px);
@@ -90,8 +90,8 @@
 .viewer button {
   cursor: pointer;
   border-radius: 50%;
-  background: light-dark(white, #181b36);
-  border: 1px solid light-dark(#cddad3, #404465);
+  background: white;
+  border: 1px solid #d4deec;
   width: 56px;
   height: 56px;
   font-size: 26px;
@@ -102,8 +102,8 @@
 }
 .viewer button:enabled:hover,
 .viewer button[aria-current='true'] {
-  background: light-dark(#103e34, #393283);
-  color: light-dark(white, #f6f5ff);
+  background: #123864;
+  color: white;
 }
 .track {
   display: flex;
@@ -123,15 +123,15 @@
   display: flex;
   flex-direction: column;
   padding: clamp(26px, 4vw, 60px);
-  background: light-dark(#103e34, #393283);
-  color: light-dark(white, #f6f5ff);
+  background: #123864;
+  color: white;
   overflow: hidden;
 }
 .track a:nth-child(even) {
-  background: light-dark(#183d50, #272654);
+  background: #183d50;
 }
 .track small {
-  color: light-dark(var(--lime), #8aefef);
+  color: var(--lime);
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -157,7 +157,7 @@
   font-size: 17px;
   line-height: 1.55;
   margin-bottom: 36px;
-  color: light-dark(#e3ede9, #f6f5ff);
+  color: #edf4ff;
 }
 .track footer {
   border-top: 1px solid #ffffff38;
@@ -171,9 +171,9 @@
   font-size: 14px;
 }
 .track b {
-  background: light-dark(var(--lime), #38317a);
+  background: var(--lime);
   padding: 14px 20px;
-  color: light-dark(#103e34, #8aefef);
+  color: #1d2738;
   border-radius: 30px;
 }
 .viewer nav {
@@ -251,5 +251,5 @@
 }
 .leave {align-self:center; margin:18px auto 0; font-weight:600; cursor:pointer; text-decoration:underline;text-underline-offset:4px}
 .entries {max-width:820px}
-.mast a.account{left:auto;right:4%;background:light-dark(var(--lime), #38317a);color:light-dark(var(--ink), #f3f1ff);border-radius:25px;font:bold 14px Arial;padding:11px 17px;white-space:nowrap}
+.mast a.account{left:auto;right:4%;background:var(--lime);color:var(--ink);border-radius:25px;font:bold 14px Arial;padding:11px 17px;white-space:nowrap}
 @media(max-width:760px){.mast a.account{position:static;font-size:13px;padding:10px 12px}}

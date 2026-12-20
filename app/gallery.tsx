@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import Orbit from './orbit';
+import Artwork from './artwork';
 type Cover = {
   id: string;
   title: string;
@@ -69,7 +69,11 @@ export default function Gallery({
             <>
               <small>{item.label}</small>
               <strong>{item.title}</strong>
-              <Orbit variant={i % 4} />
+              <Artwork
+                id={item.id}
+                title={item.title}
+                workshop={name === 'Ateliers'}
+              />
               <small>{item.meta}</small>
             </>
           );

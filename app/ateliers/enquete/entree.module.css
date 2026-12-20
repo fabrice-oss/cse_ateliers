@@ -15,17 +15,17 @@
   height: auto;
   border: 0;
   border-radius: 12px;
-  background: light-dark(black, #080b1b);
+  background: black;
 }
 
 .intro button {
   padding: 15px 24px;
   border: 0;
   border-radius: 8px;
-  background: light-dark(var(--ink), #393283);
-  color: light-dark(white, #f6f5ff);
+  background: var(--ink);
+  color: white;
   font: 600 16px Arial, sans-serif;
   cursor: pointer;
 }
 
-.intro button:hover { background: light-dark(#24634f, #393283); }
+.intro button:hover { background: #006bd6; }

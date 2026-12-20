@@ -351,7 +351,7 @@ export default function InspectionWorkshop() {
         </div>}
       </section>
 
-      <footer className="footer"><div className="brand"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></div><p>Vos données restent enregistrées sur cet appareil.</p><a href="#top">Retour en haut ↑</a></footer>
+      <footer className="footer"><div className="brand"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></div><p>Vos données restent enregistrées sur cet appareil.</p></footer>
     </main>
   );
 }
