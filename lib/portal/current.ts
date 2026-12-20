@@ -9,7 +9,9 @@ export async function current(token = '', docs = '') {
   const [id, end] = token.split('.');
   if (!id || !(Number(end) > Date.now())) return null;
   const s = (state ?? (await read())).sessions.find((x) => x.id === id);
-  return s && active(s) && equal(token, workshopToken(s, Number(end)))
+  return s &&
+    active(s, undefined, true) &&
+    equal(token, workshopToken(s, Number(end)))
     ? s
     : null;
 }

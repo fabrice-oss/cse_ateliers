@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import {
   active,
+  period,
   space,
   shared,
   lastDay,
@@ -150,6 +151,113 @@ function Share({ session: s }: { session: Session }) {
     </div>
   );
 }
+function PeriodFields({
+  draft,
+  edit,
+  workshops = false,
+}: {
+  draft: Session;
+  edit: (s: Session) => void;
+  workshops?: boolean;
+}) {
+  const key = workshops ? 'workshopFrom' : 'from';
+  const end = workshops ? 'workshopUntil' : 'until';
+  const enabled = workshops ? 'workshopsEnabled' : 'resourcesEnabled';
+  const start = draft[key] || parisDay();
+  const finish = draft[end] || lastDay(start);
+  return (
+    <div className="periodBox">
+      {draft.separate && (
+        <label>
+          <input
+            type="checkbox"
+            checked={draft[enabled] !== false}
+            onChange={(e) => edit({ ...draft, [enabled]: e.target.checked })}
+          />
+          {workshops ? 'Ateliers' : 'Ressources et calendrier'}
+        </label>
+      )}
+      <div className="fields">
+        <label>
+          Du
+          <input
+            type="date"
+            required
+            value={start}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (!next) return;
+              const duration = remainingDays(finish, start);
+              const shifted =
+                finish === lastDay(start)
+                  ? lastDay(next)
+                  : new Date(Date.parse(next) + (duration - 1) * 86400000)
+                      .toISOString()
+                      .slice(0, 10);
+              edit({ ...draft, [key]: next, [end]: shifted });
+            }}
+          />
+        </label>
+        <label>
+          Au inclus
+          <input
+            type="date"
+            required
+            min={start}
+            value={finish}
+            onChange={(e) => edit({ ...draft, [end]: e.target.value })}
+          />
+        </label>
+      </div>
+      <nav>
+        {[1, 7, 14, 30, 60, 90].map((n) => (
+          <button
+            type="button"
+            key={n}
+            onClick={() =>
+              edit({
+                ...draft,
+                [end]: new Date(Date.parse(start) + (n - 1) * 86400000)
+                  .toISOString()
+                  .slice(0, 10),
+              })
+            }
+          >
+            {n} j
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => edit({ ...draft, [end]: lastDay(start) })}
+        >
+          1 mois
+        </button>
+        <strong>{remainingDays(finish, start)} j au total</strong>
+      </nav>
+    </div>
+  );
+}
+function PeriodLabel({
+  session,
+  workshops = false,
+}: {
+  session: Session;
+  workshops?: boolean;
+}) {
+  const { from, until, enabled } = period(session, workshops);
+  const short = (v: string) => v.split('-').reverse().join('/');
+  return (
+    <p>
+      {workshops ? 'Ateliers' : 'Ressources'} ·{' '}
+      {!enabled
+        ? 'Désactivé'
+        : (from ? short(from) : 'Ouverture') +
+          ' → ' +
+          (until ? short(until) : 'Fin à définir')}
+      {active(session, undefined, workshops) ? ' · Ouvert' : ''}
+    </p>
+  );
+}
 function Countdown({ session }: { session: Session }) {
   const [today, setToday] = useState(parisDay);
   useEffect(() => {
@@ -164,17 +272,19 @@ function Countdown({ session }: { session: Session }) {
     };
   }, []);
   const days = remainingDays(session.until, today);
-  const label = !session.open
-    ? 'Session fermée'
-    : session.from > today
-      ? 'Accès à venir'
-      : !session.until
-        ? null
-        : days === 0
-          ? 'Accès terminé'
-          : days === 1
-            ? 'Dernier jour'
-            : days + ' jours restants';
+  const label = !period(session).enabled
+    ? 'Ressources désactivées'
+    : !session.open
+      ? 'Session fermée'
+      : session.from > today
+        ? 'Accès à venir'
+        : !session.until
+          ? null
+          : days === 0
+            ? 'Accès terminé'
+            : days === 1
+              ? 'Dernier jour'
+              : days + ' jours restants';
   return label ? (
     <span className="calendarDays" aria-live="polite">
       {label}
@@ -481,7 +591,7 @@ export default function Portal({
                   {data.sessions.map((s) => (
                     <article key={s.id}>
                       <small>
-                        {active(s)
+                        {active(s) || active(s, undefined, true)
                           ? '● Accès ouvert'
                           : s.open
                             ? 'Hors période'
@@ -506,10 +616,8 @@ export default function Portal({
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
-                      <p>
-                        {s.from || 'Sans date de début'} →{' '}
-                        {s.until || 'Un mois à partir de l’ouverture'}
-                      </p>
+                      <PeriodLabel session={s} />
+                      <PeriodLabel session={s} workshops />
                       <Share session={s} />
                       <nav>
                         <button
@@ -544,6 +652,8 @@ export default function Portal({
                               open: false,
                               from: '',
                               until: '',
+                              workshopFrom: '',
+                              workshopUntil: '',
                             })
                           }
                         >
@@ -633,12 +743,10 @@ export default function Portal({
                       draft.kind === 'inter'
                         ? 'Nombre de participants'
                         : 'Effectif',
-                    from: 'Accès à partir du',
                   }).map(([k, label]) => (
                     <label key={k}>
                       {label}
                       <input
-                        readOnly={k === 'from' && !!draft.id && !!draft.until}
                         list={
                           k === 'company' && draft.kind !== 'inter'
                             ? 'companies'
@@ -654,14 +762,6 @@ export default function Portal({
                     </label>
                   ))}
                 </div>
-                <p>
-                  Dernier jour d’accès inclus ·{' '}
-                  {lastDay(draft.from || parisDay())
-                    .split('-')
-                    .reverse()
-                    .join('/')}
-                  {!draft.from && ' si ouverture aujourd’hui'}
-                </p>
                 <datalist id="companies">
                   {[
                     ...new Set(
@@ -679,8 +779,42 @@ export default function Portal({
                     checked={draft.open}
                     onChange={() => edit({ ...draft, open: !draft.open })}
                   />{' '}
-                  Ouvrir les deux espaces pendant un mois (heure de Paris)
+                  Activer les accès aux dates choisies (heure de Paris)
                 </label>
+                <label>
+                  Périodes d’accès
+                  <select
+                    value={draft.separate ? 'split' : 'same'}
+                    onChange={(e) => {
+                      const separate = e.target.value === 'split';
+                      edit({
+                        ...draft,
+                        separate,
+                        ...(separate
+                          ? {
+                              workshopFrom: draft.from || parisDay(),
+                              workshopUntil:
+                                draft.until ||
+                                lastDay(draft.from || parisDay()),
+                              resourcesEnabled: true,
+                              workshopsEnabled: true,
+                            }
+                          : {}),
+                      });
+                    }}
+                  >
+                    <option value="same">
+                      Même période pour les deux espaces
+                    </option>
+                    <option value="split">
+                      Périodes distinctes par espace
+                    </option>
+                  </select>
+                </label>
+                <PeriodFields draft={draft} edit={edit} />
+                {draft.separate && (
+                  <PeriodFields draft={draft} edit={edit} workshops />
+                )}
                 <label>
                   <input
                     type="checkbox"
@@ -728,7 +862,7 @@ export default function Portal({
                         type="button"
                         onClick={() =>
                           confirm(
-                            'Invalider les deux codes et en générer deux nouveaux ? Si la période est expirée, une nouvelle période de un mois commencera aujourd’hui.',
+                            'Invalider les deux codes et en générer deux nouveaux ? Les périodes affichées seront conservées.',
                           ) &&
                           update({
                             op: 'session',

@@ -7,6 +7,7 @@ import {
   parisDay,
   interLabel,
   lastDay,
+  validDay,
   view,
   branch,
   quota,
@@ -159,7 +160,9 @@ export async function POST(req: NextRequest) {
       const value = clean(input.code);
       if (op === 'workshops') {
         const match = state.sessions.find(
-          (s) => active(s) && equal(value.toUpperCase(), workshopCode(s)),
+          (s) =>
+            active(s, undefined, true) &&
+            equal(value.toUpperCase(), workshopCode(s)),
         );
         if (!match) return fail('Code incorrect ou session fermée.', 401);
         attempts.delete(ip);
@@ -226,30 +229,26 @@ export async function POST(req: NextRequest) {
         return fail('Indiquez le nom de l’entreprise.');
       const key = session?.id || randomUUID();
       const today = parisDay();
-      const requested = clean(d.from);
-      if (requested && !lastDay(requested))
-        return fail('Date de début incorrecte.');
-      const expired = !!session?.until && session.until < today;
-      if (expired && d.open && !input.reset)
-        return fail(
-          'Renouvelez les deux codes pour ouvrir une nouvelle période.',
-        );
-      const established =
-        session?.open || (!!session?.until && !!session?.workshopCode);
-      const previous = established ? session?.from : '';
-      const begin =
-        expired && input.reset
-          ? today
-          : previous ||
-            (d.open
-              ? !requested || requested < today
-                ? today
-                : requested
-              : requested);
-      const until =
-        begin && (d.open || previous || (expired && input.reset))
-          ? lastDay(begin)
-          : '';
+      const separate = !!d.separate;
+      const resourcesEnabled = !separate || d.resourcesEnabled !== false;
+      const workshopsEnabled = !separate || d.workshopsEnabled !== false;
+      if (d.open && !resourcesEnabled && !workshopsEnabled)
+        return fail('Activez au moins un espace ou fermez la session.');
+      const begin = clean(d.from) || today;
+      const until = clean(d.until) || lastDay(begin);
+      const workshopFrom = separate ? clean(d.workshopFrom) || begin : begin;
+      const workshopUntil = separate
+        ? clean(d.workshopUntil) || lastDay(workshopFrom)
+        : until;
+      for (const [start, end] of [
+        [begin, until],
+        [workshopFrom, workshopUntil],
+      ]) {
+        if (!validDay(start) || !validDay(end) || end < start)
+          return fail(
+            'Vérifiez les dates. La fin doit être égale ou postérieure au début.',
+          );
+      }
       const selected = input.reset
         ? code()
         : clean(d.workshopCode).toUpperCase() || code();
@@ -287,6 +286,11 @@ export async function POST(req: NextRequest) {
         count: clean(d.count),
         title: clean(d.title),
         from: begin,
+        separate,
+        resourcesEnabled,
+        workshopsEnabled,
+        workshopFrom,
+        workshopUntil,
         until,
         open: !!d.open,
         downloads: !!d.downloads,

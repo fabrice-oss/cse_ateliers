@@ -111,3 +111,32 @@ test('Décompte inclusif, changement d’heure et expiration', () => {
   assert.equal(remainingDays('2027-01-18', '2027-01-18'), 1);
   assert.equal(remainingDays('2027-01-18', '2027-01-19'), 0);
 });
+test('Les périodes distinctes sont inclusives et indépendantes', () => {
+  const s = {
+    ...session,
+    separate: true,
+    workshopFrom: '2027-01-31',
+    workshopUntil: '2027-02-05',
+  };
+  for (const [day, docs, workshops] of [
+    ['2027-01-30', true, false],
+    ['2027-01-31', true, true],
+    ['2027-02-01', false, true],
+    ['2027-02-05', false, true],
+    ['2027-02-06', false, false],
+  ] as const) {
+    assert.equal(active(s, day), docs);
+    assert.equal(active(s, day, true), workshops);
+  }
+});
+test('La fermeture individuelle et générale reste effective pour chaque espace', () => {
+  const s = { ...session, separate: true };
+  const day = '2027-01-20';
+  assert(!active({ ...s, resourcesEnabled: false }, day));
+  assert(active({ ...s, resourcesEnabled: false }, day, true));
+  assert(!active({ ...s, workshopsEnabled: false }, day, true));
+  assert(active({ ...s, workshopsEnabled: false }, day));
+  assert(!active({ ...s, open: false }, day, true));
+  assert(active(session, day, true));
+  assert(!active(session, '2027-02-01', true));
+});

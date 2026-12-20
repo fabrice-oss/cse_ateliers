@@ -17,6 +17,11 @@ export type Session = {
   count: string;
   from: string;
   until: string;
+  separate?: boolean;
+  workshopFrom?: string;
+  workshopUntil?: string;
+  resourcesEnabled?: boolean;
+  workshopsEnabled?: boolean;
   open: boolean;
   downloads: boolean;
   grants: string[];
@@ -81,14 +86,27 @@ export function branch(nodes: Item[], root: string) {
     for (const n of nodes) if (n.parent === id) ids.add(n.id);
   return ids;
 }
-export function active(
-  s: Session,
-  today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(
-    new Date(),
-  ),
-) {
+export function period(s: Session, workshops = false) {
+  const own = workshops && s.separate;
+  return {
+    from: own ? s.workshopFrom || s.from : s.from,
+    until: own ? s.workshopUntil || s.until : s.until,
+    enabled:
+      !s.separate ||
+      (workshops ? s.workshopsEnabled : s.resourcesEnabled) !== false,
+  };
+}
+export function active(s: Session, today = parisDay(), workshops = false) {
+  const { from, until, enabled } = period(s, workshops);
   return (
-    s.open && (!s.from || s.from <= today) && (!s.until || today <= s.until)
+    s.open && enabled && (!from || from <= today) && (!until || today <= until)
+  );
+}
+export function validDay(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(day + 'T00:00:00Z');
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
   );
 }
 export function view(state: State, s: Session) {
@@ -126,9 +144,15 @@ export function lastDay(start: string) {
 export function interLabel(start: string) {
   if (!start) return 'Inter-entreprises · Date à définir';
   const date = new Date(start + 'T00:00:00Z');
-  return 'Inter-entreprises · ' + date.toLocaleDateString('fr-FR', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  });
+  return (
+    'Inter-entreprises · ' +
+    date.toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+  );
 }
 
 export function remainingDays(until: string, today = parisDay()) {

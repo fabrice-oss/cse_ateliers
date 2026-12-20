@@ -293,3 +293,7 @@
 .portal .calendarLink:hover strong{background:light-dark(white, #181b36)}
 .portal .calendarMeta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .portal .calendarDays{background:light-dark(#e5f7ea, #202544);color:light-dark(#103d32, #8aefef);padding:5px 12px;border-radius:20px;font:bold 14px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.portal .periodBox{margin:12px 0 22px;padding:16px;border-radius:16px;background:#141730;border:1px solid #414569}
+.portal .periodBox nav{gap:6px;margin-top:10px}
+.portal .periodBox button{padding:8px 12px;border-radius:20px}
+.portal .periodBox strong{margin-left:auto;font-size:14px;color:#90ffcf}
