@@ -1,3 +1,4 @@
+import Orbit from './orbit';
 import s from './catalogue.module.css';
 import Mast from './mast';
 const entries = [
@@ -16,9 +17,13 @@ export default function Home() {
   return (
     <main className={s.home} id="top">
       <Mast />
-      <nav className={s.entries} aria-label="Espaces" id="ateliers">
-        {entries.map(([label, url, icon]) => (
-          <a key={url} href={url}>
+      <nav
+        className={s.entries + ' northernHome'}
+        aria-label="Espaces"
+        id="ateliers"
+      >
+        {entries.map(([label, url, icon], i) => (
+          <a className={'tone' + i} key={url} href={url}>
             <svg
               width="48"
               height="48"
@@ -33,6 +38,7 @@ export default function Home() {
               <path d={icon} />
             </svg>
             <span>{label}</span>
+            <Orbit variant={i} />
             <b aria-hidden>↗</b>
           </a>
         ))}

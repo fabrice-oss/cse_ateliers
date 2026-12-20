@@ -1,21 +1,21 @@
-.workshop { min-height:60px; display:flex; align-items:center; gap:clamp(14px,2vw,30px); background:#0b0b0b; color:white; padding:8px 4%; font:600 14px Arial,sans-serif }
+.workshop { min-height:60px; display:flex; align-items:center; gap:clamp(14px,2vw,30px); background:light-dark(#0b0b0b, #080b1b); color:light-dark(white, #f6f5ff); padding:8px 4%; font:600 14px Arial,sans-serif }
 .workshop a,.workshop button,.workshop strong { white-space:nowrap; padding:10px 0 }
 .workshop a:hover,.workshop button:hover { text-decoration:underline; text-underline-offset:4px }
-.workshop button { cursor:pointer; color:white }
+.workshop button { cursor:pointer; color:light-dark(white, #f6f5ff) }
 .workshop h1 { flex:1; display:flex; align-items:center; gap:16px; padding-left:22px; border-left:1px solid #ffffff50; font:clamp(19px,1.8vw,26px)/1.15 Georgia,serif }
-.workshop span,.workshop strong { color:var(--lime); font:bold 14px Arial,sans-serif; font-variant-numeric:tabular-nums }
-.footer { background:#0b0b0b; color:#fff; padding:26px 5% 20px }
+.workshop span,.workshop strong { color:light-dark(var(--lime), #8aefef); font:bold 14px Arial,sans-serif; font-variant-numeric:tabular-nums }
+.footer { background:light-dark(#0b0b0b, #080b1b); color:light-dark(#fff, #f6f5ff); padding:26px 5% 20px }
 .footerInner { max-width:1300px; margin:auto }
 .signature,.credit,.signature nav { display:flex; align-items:center; justify-content:space-between; gap:22px; flex-wrap:wrap }
-.signature p { font-size:15px; line-height:1.6; color:#ddd }
-.signature strong { color:white; font-weight:600; display:inline-block }
+.signature p { font-size:15px; line-height:1.6; color:light-dark(#ddd, #f6f5ff) }
+.signature strong { color:light-dark(white, #f6f5ff); font-weight:600; display:inline-block }
 .backToTop {
   position:fixed; z-index:90; right:max(12px,env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom));
   width:46px; height:46px; display:grid; place-items:center; border-radius:50%;
-  background:#0b0b0b; color:white; border:1px solid #ffffff90; box-shadow:0 3px 14px #0003; cursor:pointer;
+  background:light-dark(#0b0b0b, #080b1b); color:light-dark(white, #f6f5ff); border:1px solid #ffffff90; box-shadow:0 3px 14px #0003; cursor:pointer;
 }
-.backToTop:hover { color:var(--lime) }
-.backToTop:focus-visible { outline:3px solid #56ad86; outline-offset:3px }
+.backToTop:hover { color:light-dark(var(--lime), #8aefef) }
+.backToTop:focus-visible { outline:3px solid light-dark(#56ad86, #58d8dc); outline-offset:3px }
 :global(body:has(.investigation-video)) .backToTop { bottom:min(344px,60dvh) }
 @media(max-width:1250px) { .credit { padding-right:52px } }
 @media(max-width:600px) {
@@ -25,13 +25,13 @@
 }
 @media print { .backToTop { display:none } }
 .footer button { cursor:pointer; font-size:14px; padding:8px 0 }
-.signature button:hover,.signature button:focus-visible { color:var(--lime) }
-.credit { border-top:1px solid #393939; padding-top:16px; margin-top:17px; font-size:12px; color:#c3c3c3 }
-.dialog { margin:auto; max-height:85dvh; width:min(94%,620px); padding:0 26px 26px; border-radius:14px; color:var(--ink); overscroll-behavior:contain }
+.signature button:hover,.signature button:focus-visible { color:light-dark(var(--lime), #8aefef) }
+.credit { border-top:1px solid light-dark(#393939, #776bd1); padding-top:16px; margin-top:17px; font-size:12px; color:light-dark(#c3c3c3, #c4c9e5) }
+.dialog { margin:auto; max-height:85dvh; width:min(94%,620px); padding:0 26px 26px; border-radius:14px; color:light-dark(var(--ink), #f3f1ff); overscroll-behavior:contain }
 .dialog::backdrop { background:#091a16b8 }
-.dialog form { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:white; border-bottom:1px solid var(--line); padding:14px 0 }
+.dialog form { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:light-dark(white, #181b36); border-bottom:1px solid light-dark(var(--line), #404465); padding:14px 0 }
 .dialog h2 { font:30px Georgia,serif }
-.dialog button { font-size:26px; width:44px; height:44px; padding:0; background:var(--soft); border-radius:50% }
+.dialog button { font-size:26px; width:44px; height:44px; padding:0; background:light-dark(var(--soft), #202544); border-radius:50% }
 .dialog h3 { margin:20px 0 6px; font-weight:bold }
 .dialog p { font:15px/1.55 Arial,sans-serif; margin-top:6px }
 .dialog a { text-decoration:underline }

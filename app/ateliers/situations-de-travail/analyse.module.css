@@ -1,22 +1,22 @@
-.page { min-height:calc(100dvh - 152px); background:var(--soft); padding-bottom:50px }
-.page nav,.page article { width:min(96%,1440px); margin:16px auto; background:white; border-radius:12px }
+.page { min-height:calc(100dvh - 152px); background:light-dark(var(--soft), #202544); padding-bottom:50px }
+.page nav,.page article { width:min(96%,1440px); margin:16px auto; background:light-dark(white, #181b36); border-radius:12px }
 .page nav { display:grid; grid-template-columns:1fr 1fr; padding:6px; margin-top:16px; position:sticky; top:0; z-index:2; box-shadow:0 4px 20px #16342b0a }
 .page article button,.page nav button,.page summary { cursor:pointer; font-weight:700; padding:12px; border-radius:8px }
 .page button:disabled { opacity:.45; cursor:default }
-.page button[aria-pressed=true] { background:var(--lime) }
+.page button[aria-pressed=true] { background:light-dark(var(--lime), #38317a) }
 .page article { padding:clamp(14px,3vw,40px) }
-.page article p { margin:8px 0; font-size:14px; color:#475d54 }
+.page article p { margin:8px 0; font-size:14px; color:light-dark(#475d54, #8aefef) }
 .page h2 { font:clamp(24px,2.6vw,35px) Georgia,serif; margin:22px 0 }
 .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:18px 0; gap:15px 24px }
 .fields label { display:flex; flex-direction:column; justify-content:space-between; font-weight:bold; font-size:14px; gap:6px }
-.page input,.page textarea,.page select { display:block; width:100%; min-width:0; border:1px solid #a1b9ae; padding:10px; border-radius:6px; background:white; font:16px/1.4 Arial,sans-serif; scroll-margin-top:115px }
+.page input,.page textarea,.page select { display:block; width:100%; min-width:0; border:1px solid light-dark(#a1b9ae, #58d8dc); padding:10px; border-radius:6px; background:light-dark(white, #181b36); font:16px/1.4 Arial,sans-serif; scroll-margin-top:115px }
 .page textarea { field-sizing:content; min-height:64px; resize:vertical }
 .carousel { scroll-margin-top:88px }
-.steps { display:grid; grid-template-columns:auto repeat(4,1fr) auto; background:var(--soft); border-radius:10px; padding:5px; margin-top:32px }
+.steps { display:grid; grid-template-columns:auto repeat(4,1fr) auto; background:light-dark(var(--soft), #202544); border-radius:10px; padding:5px; margin-top:32px }
 .page table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px }
-.page th,.page td { padding:9px; text-align:left; border:1px solid var(--line); overflow-wrap:anywhere }
-.page th { width:35%; background:#f3f7f3 }
-.page thead th { color:white; background:var(--ink); width:auto }
+.page th,.page td { padding:9px; text-align:left; border:1px solid light-dark(var(--line), #404465); overflow-wrap:anywhere }
+.page th { width:35%; background:light-dark(#f3f7f3, #202544) }
+.page thead th { color:light-dark(white, #f6f5ff); background:light-dark(var(--ink), #393283); width:auto }
 .page thead th:first-child { width:35% }
 .page .analysis th { width:auto }
 .analysis thead th:first-child { width:4% }
@@ -27,16 +27,16 @@
 .analysis span { display:none }
 .analysis output { text-align:center; display:block; font-size:13px }
 .analysis output b { display:block; font-size:24px }
-.page details { background:var(--soft); border-radius:8px; padding:0 10px }
+.page details { background:light-dark(var(--soft), #202544); border-radius:8px; padding:0 10px }
 .page details .fields { padding:0 12px 12px }
 .legend { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:18px 0 }
 .legend span { border-radius:6px; padding:10px; font-size:13px }
 .legend b { display:block }
-.action { display:block; background:var(--green-dark); color:white; margin:24px auto 0 }
+.action { display:block; background:light-dark(var(--green-dark), #393283); color:light-dark(white, #f6f5ff); margin:24px auto 0 }
 @media(max-width:1050px) {
   .page .analysis,.analysis tbody,.analysis tr,.analysis td,.analysis th { display:block; border:0 }
   .analysis thead { display:none }
-  .analysis tr { margin:16px 0; border:1px solid var(--line); padding:10px; border-radius:8px }
+  .analysis tr { margin:16px 0; border:1px solid light-dark(var(--line), #404465); padding:10px; border-radius:8px }
   .analysis span { display:inline; font-weight:bold }
   .analysis td span { display:block; margin:4px 0 }
   .analysis textarea { min-height:70px }

@@ -1,6 +1,7 @@
 import SiteFooter from './site-footer';
 import type { Metadata } from 'next';
 import './globals.css';
+import './boreale.css';
 import PageTransitionLoader from './page-transition-loader';
 
 export const metadata: Metadata = {

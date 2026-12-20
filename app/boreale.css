@@ -1,0 +1,249 @@
+@media screen {
+  html {
+    color-scheme: dark;
+  }
+  html body {
+    background:
+      radial-gradient(ellipse at 48% 48%, #332b81 0, transparent 67%), #090c20;
+    background-attachment: fixed;
+    color: #f3f1ff;
+  }
+  body #top:is(main, .portal),
+  body .portal.portal {
+    background: transparent;
+  }
+  body :is(h1, h2, h3),
+  body .northernHome a span,
+  body .portal.portal h2 {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.04em;
+  }
+  body .portal.portal .calendarLink {
+    background: linear-gradient(112deg, #242755, #413393 55%, #146174);
+    border: 1px solid #7875c7;
+  }
+  body .portal.portal .calendarLink strong,
+  body .portal.portal .calendarDays {
+    background: #90ffcf;
+    color: #092037;
+  }
+  body .portal.portal .calendarLink:hover strong {
+    background: #fff;
+  }
+  .northernTitle {
+    text-align: center;
+    font-size: clamp(36px, 5vw, 66px);
+    margin: 20px 0;
+  }
+  .northernHome.northernHome {
+    max-width: 900px;
+  }
+  .northernHome.northernHome a {
+    overflow: hidden;
+    isolation: isolate;
+    min-height: clamp(260px, 34vw, 410px);
+  }
+  .northernHome.northernHome a span {
+    max-width: none;
+    z-index: 1;
+    text-shadow: 0 1px 10px #090c20;
+  }
+  .tone0 {
+    --surface: #15142e;
+    --beam: #69faff;
+    --light: #343797;
+  }
+  .tone1 {
+    --surface: #261644;
+    --beam: #fd85eb;
+    --light: #742c93;
+  }
+  .tone2 {
+    --surface: #0d2535;
+    --beam: #90ffcf;
+    --light: #136b7e;
+  }
+  .tone3 {
+    --surface: #222050;
+    --beam: #bbafff;
+    --light: #513dc6;
+  }
+  .northernHome.northernHome a,
+  .aurora.aurora .cover {
+    background:
+      radial-gradient(ellipse at 48% 72%, var(--light), transparent 53%),
+      var(--surface) !important;
+    color: #f4f3ff !important;
+    border: 1px solid #ffffff38 !important;
+    box-shadow: 0 18px 46px #07091f77;
+  }
+  .orbit {
+    width: 94%;
+    height: 53%;
+    position: absolute;
+    left: 3%;
+    bottom: 11%;
+    filter: drop-shadow(0 0 5px var(--beam));
+    pointer-events: none;
+  }
+  .northernHome .orbit {
+    bottom: 22%;
+  }
+  .aurora {
+    --w: clamp(258px, 25vw, 348px);
+    text-align: center;
+    overflow: hidden;
+    padding: 12px 0 28px;
+    min-width: 0;
+    color: #f3f1ff;
+  }
+  .aurora .stage {
+    display: grid;
+    place-items: center;
+    perspective: 1500px;
+    height: calc(var(--w) * 1.32 + 32px);
+    touch-action: pan-y pinch-zoom;
+  }
+  .aurora.aurora .cover {
+    width: var(--w);
+    height: calc(var(--w) * 1.32);
+    display: flex;
+    position: absolute;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 18px;
+    padding: 7% 8%;
+    padding: calc(var(--w) * 0.075);
+    transition: transform 0.68s cubic-bezier(0.19, 0.78, 0.21, 1);
+    opacity: 1;
+    overflow: hidden;
+    white-space: normal;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .aurora.aurora .cover small {
+    color: var(--beam);
+    font: bold 12px/1.2 Arial;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .aurora .cover strong {
+    font: bold clamp(21px, 1.95vw, 28px)/1.03 Arial;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+    margin-top: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .aurora .cover small:last-child {
+    margin-top: auto;
+  }
+  .aurora [aria-live] {
+    margin: 8px auto 16px;
+    max-width: 58ch;
+    overflow-wrap: anywhere;
+    padding: 0 10px;
+  }
+  .aurora [aria-live] p {
+    color: #c2c7ed;
+    margin: 6px auto;
+  }
+  .aurora .actions,
+  .aurora .markers {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .aurora.aurora .actions :is(button, a) {
+    display: grid;
+    place-items: center;
+    border-radius: 30px;
+    border: 1px solid #ffffff60;
+    background: #131431;
+    color: white;
+    font: 600 15px Arial;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .aurora.aurora .actions :is(a, .go) {
+    background: white;
+    color: #131431;
+    padding: 0 19px;
+  }
+  .aurora.aurora .actions :is(button, a):hover {
+    background: #90ffcf;
+    color: #090c20;
+  }
+  .aurora .markers {
+    gap: 0;
+    margin-top: 10px;
+  }
+  .aurora.aurora .markers button {
+    min-width: 0;
+    min-height: 0;
+    width: 24px;
+    height: 30px;
+    background: none;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+  }
+  .aurora .markers button:after {
+    content: '';
+    display: block;
+    width: 7px;
+    height: 7px;
+    background: #8188ac;
+    border-radius: 10px;
+    margin: auto;
+  }
+  .aurora .markers button[aria-current='true']:after {
+    background: #69faff;
+    width: 19px;
+  }
+  @media (max-width: 700px) {
+    .aurora {
+      --w: min(65vw, 282px);
+    }
+    .aurora.aurora .actions {
+      gap: 4px;
+    }
+    .aurora.aurora .actions :is(a, .go) {
+      padding: 0 8px;
+      font-size: 13px;
+    }
+    .aurora .cover strong {
+      font-size: 5vw;
+      font-size: min(5vw, 22px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .northernHome a:hover .orbit,
+    .aurora .cover[tabindex='0'] .orbit {
+      animation: floatOrbit 5s ease-in-out infinite alternate;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aurora.aurora .cover {
+      transition: none;
+    }
+  }
+  @keyframes floatOrbit {
+    to {
+      transform: translateY(-7px) scale(1.04);
+    }
+  }
+}
+
+.portal section.aurora{width:100%;padding:8px 0 20px}
