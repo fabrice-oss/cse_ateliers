@@ -519,12 +519,34 @@ export default function Portal({
             Number(!!a.blob) - Number(!!b.blob) ||
             visibleName(a).localeCompare(visibleName(b), 'fr'),
         )
-    : nodes
-        .filter((n) => n.blob)
-        .map((n) => ({ ...n, parent: '' }))
-        .sort((a, b) => visibleName(a).localeCompare(visibleName(b), 'fr'));
+    : nodes;
+  const [returnCard, remember] = useState('');
+  const directory = !trainer
+    ? nodes.find((n) => !n.blob && n.id === folder)
+    : undefined;
+  const level = directory?.id || '';
+  function enter(id: string, previous = '') {
+    remember(previous);
+    navigate(id);
+  }
+  const counts = new Map<string, number>();
+  if (!trainer) {
+    const parents = new Map(nodes.map((n) => [n.id, n.parent]));
+    for (const n of nodes)
+      if (n.blob) {
+        let id = n.parent;
+        while (id) {
+          counts.set(id, (counts.get(id) || 0) + 1);
+          id = parents.get(id) || '';
+        }
+      }
+  }
+  function total(id: string) {
+    const count = counts.get(id) || 0;
+    return count + ' document' + (count > 1 ? 's' : '');
+  }
   const targetSession = data?.sessions.find((s) => s.id === scope);
-  const cards = current && !trainer ? galleryFiles(listed, current) : [];
+  const cards = current && !trainer ? galleryFiles(nodes, current, level) : [];
   const percent = Math.ceil((usage(data?.nodes || []) * 100) / quota);
   const toggle = (values: string[], id: string) =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
@@ -988,6 +1010,7 @@ export default function Portal({
                   value={current?.id}
                   onChange={(e) => {
                     const id = e.target.value;
+                    enter('');
                     run(async () =>
                       set(
                         await request(
@@ -1009,28 +1032,46 @@ export default function Portal({
             {!trainer && current && (
               <>
                 <div className="resourceBar">
-                  <h1>Mes ressources formation</h1>
+                  {directory && (
+                    <button
+                      onClick={() => enter(directory.parent, directory.id)}
+                    >
+                      ← Retour
+                    </button>
+                  )}
+                  <h1 style={{ overflowWrap: 'anywhere' }}>
+                    {directory
+                      ? visibleName(directory)
+                      : 'Mes ressources formation'}
+                  </h1>
                   <Countdown session={current} />
                   <button onClick={() => setListMode(!listMode)}>
                     {listMode ? 'Vue galerie' : 'Vue liste'}
                   </button>
-                  {allowed && listed.length > 0 && (
-                    <button
-                      onClick={() =>
-                        run(() => zip(listed, ''), 'Préparation du ZIP…')
-                      }
-                    >
-                      Télécharger le dossier ↓
-                    </button>
-                  )}
+                  {allowed &&
+                    (level ? counts.has(level) : nodes.some((n) => n.blob)) && (
+                      <button
+                        onClick={() =>
+                          run(() => zip(nodes, level), 'Préparation du ZIP…')
+                        }
+                      >
+                        Télécharger le dossier ↓
+                      </button>
+                    )}
                 </div>
-                {listMode ? (
+                {!cards.length ? (
+                  <p role="status">Ce dossier est vide.</p>
+                ) : listMode ? (
                   <div className="resourceList">
                     {cards.map((n) =>
                       n.id === 'calendar' ? (
                         <a key={n.id} href="/ressources/calendrier">
                           Mon calendrier CSE ↗
                         </a>
+                      ) : !n.blob ? (
+                        <button key={n.id} onClick={() => enter(n.id)}>
+                          📁 {visibleName(n)} · {total(n.id)} →
+                        </button>
                       ) : allowed ? (
                         <a key={n.id} href={link(n.id)} download>
                           {visibleName(n)} ↓
@@ -1044,6 +1085,8 @@ export default function Portal({
                   </div>
                 ) : (
                   <Gallery
+                    key={current.id + ':' + level}
+                    initial={returnCard}
                     direct
                     name="Mes ressources"
                     items={cards.map((n) =>
@@ -1055,15 +1098,24 @@ export default function Portal({
                             meta: 'Ouvrir ↗',
                             href: '/ressources/calendrier',
                           }
-                        : {
-                            id: n.id,
-                            title: visibleName(n),
-                            filename: n.name,
-                            label: 'Tatwin · ' + n.name.split('.').pop(),
-                            meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
-                            download: allowed ? link(n.id) : undefined,
-                            open: allowed ? undefined : () => show(n),
-                          },
+                        : !n.blob
+                          ? {
+                              id: n.id,
+                              title: visibleName(n),
+                              folder: true,
+                              label: 'Dossier',
+                              meta: total(n.id) + ' · Ouvrir →',
+                              open: () => enter(n.id),
+                            }
+                          : {
+                              id: n.id,
+                              title: visibleName(n),
+                              filename: n.name,
+                              label: 'Tatwin · ' + n.name.split('.').pop(),
+                              meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
+                              download: allowed ? link(n.id) : undefined,
+                              open: allowed ? undefined : () => show(n),
+                            },
                     )}
                   />
                 )}
@@ -1123,13 +1175,18 @@ export default function Portal({
                           </button>
                           {targetSession && (
                             <Order
-                              key={scope}
+                              key={scope + ':' + folder}
                               files={galleryFiles(
                                 view(data, targetSession).nodes,
                                 targetSession,
+                                folder,
                               )}
                               save={(ids) =>
-                                void update({ op: 'galleryOrder', ids })
+                                void update({
+                                  op: 'galleryOrder',
+                                  ids,
+                                  parent: folder,
+                                })
                               }
                             />
                           )}

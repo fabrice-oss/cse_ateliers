@@ -10,10 +10,12 @@ export default function Artwork({
   id,
   title,
   workshop,
+  folder,
 }: {
   id: string;
   title: string;
   workshop: boolean;
+  folder?: boolean;
 }) {
   const icon =
     id === 'calendar' || /mon-cse/.test(id)
@@ -40,9 +42,15 @@ export default function Artwork({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d={drawings[icon]} />
+          <path
+            d={
+              folder
+                ? 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18'
+                : drawings[icon]
+            }
+          />
         </svg>
-        {!workshop && id !== 'calendar' && (
+        {!folder && !workshop && id !== 'calendar' && (
           <b>{title.split('.').pop()?.slice(0, 6).toUpperCase()}</b>
         )}
       </i>

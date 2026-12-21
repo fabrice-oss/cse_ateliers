@@ -151,10 +151,31 @@ test('Ordre personnalisé par session, sans éléments privés ou étrangers', (
   assert.deepEqual(participant.sessions[0].galleryOrder, ['pdf', 'calendar']);
   assert.deepEqual(
     galleryFiles(participant.nodes, participant.sessions[0]).map((f) => f.id),
-    ['pdf', 'calendar', 'file'],
+    ['calendar', 'root'],
   );
   assert.deepEqual(
-    galleryFiles(participant.nodes, session).map((f) => f.id),
-    ['calendar', 'file', 'pdf'],
+    galleryFiles(participant.nodes, participant.sessions[0], 'root').map(
+      (f) => f.id,
+    ),
+    ['pdf', 'file'],
   );
+});
+
+test('Galerie par dossier, sous-dossier et calendrier à la racine', () => {
+  const nodes = [
+    ...view(state, session).nodes,
+    { id: 'sub', name: 'Annexes', parent: 'root' },
+    { id: 'child', name: 'A.pdf', parent: 'sub', blob: 'file' },
+    { id: 'top', name: 'B.pdf', parent: '', blob: 'file' },
+  ];
+  const ordered = {
+    ...session,
+    galleryOrder: ['root', 'calendar', 'pdf', 'sub', 'file'],
+  };
+  const ids = (folder = '') =>
+    galleryFiles(nodes, ordered, folder).map((n) => n.id);
+  assert.deepEqual(ids(), ['root', 'calendar', 'top']);
+  assert.deepEqual(ids('root'), ['pdf', 'sub', 'file']);
+  assert.deepEqual(ids('sub'), ['child']);
+  assert.deepEqual(ids('teacher'), []);
 });

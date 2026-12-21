@@ -111,14 +111,21 @@ export function validDay(day: string) {
     Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
   );
 }
-export function galleryFiles(files: Item[], session: Session) {
+export function galleryFiles(files: Item[], session: Session, parent = '') {
   const order = new Map((session.galleryOrder || []).map((id, i) => [id, i]));
   const cards: Item[] = [
-    { id: 'calendar', name: 'Mon calendrier CSE', parent: '' },
+    ...(parent
+      ? []
+      : [{ id: 'calendar', name: 'Mon calendrier CSE', parent: '' }]),
     ...files
-      .filter((f) => f.blob)
-      .sort((a, b) =>
-        (a.displayName || a.name).localeCompare(b.displayName || b.name, 'fr'),
+      .filter((f) => f.parent === parent)
+      .sort(
+        (a, b) =>
+          Number(!!a.blob) - Number(!!b.blob) ||
+          (a.displayName || a.name).localeCompare(
+            b.displayName || b.name,
+            'fr',
+          ),
       ),
   ];
   return cards.sort(

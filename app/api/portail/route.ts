@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
 import {
   active,
+  galleryFiles,
   space,
   shared,
   copyTree,
@@ -333,12 +334,13 @@ export async function POST(req: NextRequest) {
     } else if (op === 'galleryOrder') {
       const target = state.sessions.find((s) => s.id === owner);
       if (!target) return fail('Session introuvable.');
-      const validIds = new Set([
-        'calendar',
-        ...view(state, target)
-          .nodes.filter((n) => n.blob)
-          .map((n) => n.id),
-      ]);
+      const visible = view(state, target).nodes;
+      const parent = clean(input.parent);
+      if (parent && !visible.some((n) => n.id === parent && !n.blob))
+        return fail('Dossier introuvable.');
+      const validIds = new Set(
+        galleryFiles(visible, target, parent).map((n) => n.id),
+      );
       const ids = input.ids;
       if (
         !Array.isArray(ids) ||
@@ -346,7 +348,11 @@ export async function POST(req: NextRequest) {
         !ids.every((id) => validIds.delete(id))
       )
         return fail('Les cartes ont changé. Rechargez la page.', 409);
-      target.galleryOrder = ids;
+      const moved = new Set(ids);
+      target.galleryOrder = [
+        ...ids,
+        ...(target.galleryOrder || []).filter((id) => !moved.has(id)),
+      ];
     } else if (op === 'copy') {
       const parent = clean(input.parent);
       if (parent && !pool.some((n) => n.id === parent && !n.blob))

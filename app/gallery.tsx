@@ -5,6 +5,7 @@ type Cover = {
   id: string;
   title: string;
   filename?: string;
+  folder?: boolean;
   label: string;
   meta: string;
   description?: string;
@@ -17,12 +18,14 @@ export default function Gallery({
   items,
   name,
   direct = false,
+  initial = '',
 }: {
   items: Cover[];
   name: string;
   direct?: boolean;
+  initial?: string;
 }) {
-  const [selected, set] = useState('');
+  const [selected, set] = useState(initial);
   const start = useRef(0);
   const size = items.length;
   const index = Math.max(
@@ -72,6 +75,7 @@ export default function Gallery({
               <strong>{item.title}</strong>
               <Artwork
                 id={item.id}
+                folder={item.folder}
                 title={item.filename || item.title}
                 workshop={name === 'Ateliers'}
               />
