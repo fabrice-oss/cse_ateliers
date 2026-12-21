@@ -35,6 +35,7 @@ const format = (size: number) =>
     ? (size / 1e6).toFixed(1) + ' Mo'
     : Math.ceil(size / 1000) + ' Ko';
 const labels: Record<string, string> = {
+  'lescar-2029': '02 · Orientations stratégiques · Lescar 2029',
   reclassement: '01 · Reclassement ou licenciement ?',
   'situations-de-travail': '05 · Situations de travail',
   'duerp-2027': '06 · DUERP',

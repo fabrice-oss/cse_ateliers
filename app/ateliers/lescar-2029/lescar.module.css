@@ -1,0 +1,68 @@
+.table {
+  max-width: 100%;
+  overflow: auto;
+  margin: 16px 0;
+  border: 1px solid #d7e4f2;
+  border-radius: 14px;
+}
+.table table {
+  width: 100%;
+  min-width: 570px;
+  font-size: 15px;
+  text-align: left;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 12px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 102px;
+}
+.table th:first-child {
+  min-width: 152px;
+}
+.table tbody tr:nth-child(even) {
+  background: #f5f9fe;
+}
+.table thead {
+  background: #e6f1ff;
+  color: #004d99;
+}
+.grid,
+.vote {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.vote {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vote input {
+  width: 100%;
+  display: block;
+  border: 1px solid #c8d6e8;
+  border-radius: 12px;
+  padding: 10px;
+  margin-top: 6px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.tools + details,
+.table + details {
+  margin: 16px 0;
+}
+@media (max-width: 650px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .vote label {
+    font-size: 13px !important;
+  }
+}

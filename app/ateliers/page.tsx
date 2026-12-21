@@ -16,12 +16,11 @@ const workshops = [
   },
   {
     number: '02',
-    type: 'Jeu interactif',
-    title: 'Les acteurs de la prévention',
-    description:
-      'Identifiez les différents acteurs de la prévention grâce à un parcours « Qui est-ce ? » interactif.',
-    meta: 'Parcours Genially · En équipe',
-    href: '/ateliers/acteurs-prevention',
+    type: 'Consultation',
+    title: 'Orientations stratégiques · Lescar 2029',
+    description: 'Analysez les sept axes du plan, interrogez la direction et rendez un avis motivé.',
+    meta: '1 h 30 · 3 à 4 élus · PDF',
+    href: '/ateliers/lescar-2029',
     accent: 'blue',
   },
   {
