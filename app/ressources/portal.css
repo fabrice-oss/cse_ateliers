@@ -318,3 +318,11 @@
 .portal .moveTray{position:fixed;z-index:80;bottom:16px;left:50%;transform:translateX(-50%);width:min(94%,920px);max-height:28vh;overflow:auto;padding:16px 20px;background:white;box-shadow:0 6px 36px #15376630;border:1px solid #b7d2ef;border-radius:20px}
 .portal .moveTray nav{margin:10px 0 0}
 .portal [data-move-target=true],.portal .moveTray button[data-move-target=true]{background:#d9ecff!important;outline:2px solid #0071e3;color:#004e99}
+.portal section.orderPanel{width:100%;padding:20px;background:#f2f7ff;border-radius:18px}
+.orderPanel ol{margin-top:12px}
+.orderPanel li{cursor:grab;display:flex;align-items:center;gap:10px;background:white;padding:7px 14px;border-radius:12px;margin:4px 0;user-select:none}
+.orderPanel li.over{outline:2px solid #0071e3;background:#e5f2ff}
+.orderPanel li span{flex:1;min-width:0}
+.orderPanel li b{color:#0061b9}
+.portal .orderPanel li button{padding:6px 12px}
+.orderPanel button:disabled{opacity:.35}

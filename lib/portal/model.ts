@@ -27,6 +27,7 @@ export type Session = {
   downloads: boolean;
   grants: string[];
   workshops: string[];
+  galleryOrder?: string[];
   code: string;
   workshopCode?: string;
 };
@@ -110,13 +111,39 @@ export function validDay(day: string) {
     Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
   );
 }
+export function galleryFiles(files: Item[], session: Session) {
+  const order = new Map((session.galleryOrder || []).map((id, i) => [id, i]));
+  const cards: Item[] = [
+    { id: 'calendar', name: 'Mon calendrier CSE', parent: '' },
+    ...files
+      .filter((f) => f.blob)
+      .sort((a, b) =>
+        (a.displayName || a.name).localeCompare(b.displayName || b.name, 'fr'),
+      ),
+  ];
+  return cards.sort(
+    (a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size),
+  );
+}
 export function view(state: State, s: Session) {
+  const nodes = shared(space(state.nodes, s.id))
+    .filter((n) => s.downloads || !n.blob || /\.pdf$/i.test(n.name))
+    .map((n) => ({ ...n, blob: n.blob ? 'file' : undefined }));
+  const ids = new Set(nodes.map((n) => n.id));
   return {
     rev: state.rev,
-    nodes: shared(space(state.nodes, s.id))
-      .filter((n) => s.downloads || !n.blob || /\.pdf$/i.test(n.name))
-      .map((n) => ({ ...n, blob: n.blob ? 'file' : undefined })),
-    sessions: [{ ...s, code: '', workshopCode: undefined, grants: [] }],
+    nodes,
+    sessions: [
+      {
+        ...s,
+        code: '',
+        workshopCode: undefined,
+        grants: [],
+        galleryOrder: s.galleryOrder?.filter(
+          (id) => id === 'calendar' || ids.has(id),
+        ),
+      },
+    ],
   };
 }
 

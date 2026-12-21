@@ -5,11 +5,13 @@ import {
   allowedDocument,
 } from '../../lib/portal/upload';
 import { droppedFiles, type DroppedFile } from './drop';
+import Order from './order';
 import Gallery from '../gallery';
 import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import {
   active,
+  galleryFiles,
   period,
   space,
   shared,
@@ -33,6 +35,7 @@ const format = (size: number) =>
     ? (size / 1e6).toFixed(1) + ' Mo'
     : Math.ceil(size / 1000) + ' Ko';
 const labels: Record<string, string> = {
+  reclassement: '01 · Reclassement ou licenciement ?',
   'situations-de-travail': '05 · Situations de travail',
   'duerp-2027': '06 · DUERP',
   'inspection-apres-vente': '07 · Inspection CSE',
@@ -518,6 +521,8 @@ export default function Portal({
         .filter((n) => n.blob)
         .map((n) => ({ ...n, parent: '' }))
         .sort((a, b) => visibleName(a).localeCompare(visibleName(b), 'fr'));
+  const targetSession = data?.sessions.find((s) => s.id === scope);
+  const cards = current && !trainer ? galleryFiles(listed, current) : [];
   const percent = Math.ceil((usage(data?.nodes || []) * 100) / quota);
   const toggle = (values: string[], id: string) =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
@@ -1019,9 +1024,12 @@ export default function Portal({
                 </div>
                 {listMode ? (
                   <div className="resourceList">
-                    <a href="/ressources/calendrier">Mon calendrier CSE ↗</a>
-                    {listed.map((n) =>
-                      allowed ? (
+                    {cards.map((n) =>
+                      n.id === 'calendar' ? (
+                        <a key={n.id} href="/ressources/calendrier">
+                          Mon calendrier CSE ↗
+                        </a>
+                      ) : allowed ? (
                         <a key={n.id} href={link(n.id)} download>
                           {visibleName(n)} ↓
                         </a>
@@ -1036,24 +1044,25 @@ export default function Portal({
                   <Gallery
                     direct
                     name="Mes ressources"
-                    items={[
-                      {
-                        id: 'calendar',
-                        title: 'Mon calendrier CSE',
-                        label: 'Tatwin · Outil',
-                        meta: 'Ouvrir ↗',
-                        href: '/ressources/calendrier',
-                      },
-                      ...listed.map((n) => ({
-                        id: n.id,
-                        title: visibleName(n),
-                        filename: n.name,
-                        label: 'Tatwin · ' + n.name.split('.').pop(),
-                        meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
-                        download: allowed ? link(n.id) : undefined,
-                        open: allowed ? undefined : () => show(n),
-                      })),
-                    ]}
+                    items={cards.map((n) =>
+                      n.id === 'calendar'
+                        ? {
+                            id: 'calendar',
+                            title: 'Mon calendrier CSE',
+                            label: 'Tatwin · Outil',
+                            meta: 'Ouvrir ↗',
+                            href: '/ressources/calendrier',
+                          }
+                        : {
+                            id: n.id,
+                            title: visibleName(n),
+                            filename: n.name,
+                            label: 'Tatwin · ' + n.name.split('.').pop(),
+                            meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
+                            download: allowed ? link(n.id) : undefined,
+                            open: allowed ? undefined : () => show(n),
+                          },
+                    )}
                   />
                 )}
               </>
@@ -1110,6 +1119,18 @@ export default function Portal({
                           <button onClick={() => switchView(scope)}>
                             Aperçu participant
                           </button>
+                          {targetSession && (
+                            <Order
+                              key={scope}
+                              files={galleryFiles(
+                                view(data, targetSession).nodes,
+                                targetSession,
+                              )}
+                              save={(ids) =>
+                                void update({ op: 'galleryOrder', ids })
+                              }
+                            />
+                          )}
                         </nav>
                         {picker && (
                           <article>

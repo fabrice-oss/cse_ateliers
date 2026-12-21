@@ -7,12 +7,11 @@ import Carousel from './carousel';
 const workshops = [
   {
     number: '01',
-    type: '2 scénarios',
-    title: 'Avis à rendre après consultation',
-    description:
-      'Choisissez entre l’ordre des départs en congés payés et le reclassement d’un professeur de piano déclaré inapte.',
-    meta: 'Deux associations · Avis PDF',
-    href: '/ateliers/avis-duerp',
+    type: 'Étude de cas',
+    title: 'Reclassement ou licenciement ?',
+    description: 'Le dossier de M. A., mécanicien. Préparez la position du CSE pour la réunion du 6 octobre.',
+    meta: '1 h · Binôme · PDF',
+    href: '/ateliers/reclassement',
     accent: 'lime',
   },
   {

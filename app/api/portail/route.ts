@@ -330,6 +330,23 @@ export async function POST(req: NextRequest) {
         }
       }
       state.sessions = state.sessions.filter((s) => s !== session);
+    } else if (op === 'galleryOrder') {
+      const target = state.sessions.find((s) => s.id === owner);
+      if (!target) return fail('Session introuvable.');
+      const validIds = new Set([
+        'calendar',
+        ...view(state, target)
+          .nodes.filter((n) => n.blob)
+          .map((n) => n.id),
+      ]);
+      const ids = input.ids;
+      if (
+        !Array.isArray(ids) ||
+        ids.length !== validIds.size ||
+        !ids.every((id) => validIds.delete(id))
+      )
+        return fail('Les cartes ont changé. Rechargez la page.', 409);
+      target.galleryOrder = ids;
     } else if (op === 'copy') {
       const parent = clean(input.parent);
       if (parent && !pool.some((n) => n.id === parent && !n.blob))

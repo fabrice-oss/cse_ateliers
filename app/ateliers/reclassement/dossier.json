@@ -1,0 +1,57 @@
+{
+  "context": [
+    "Les Établissements Lavillauroy exploitent, sous l’enseigne Sipa Automobiles, la concession Volkswagen de Pau-Lescar : vente de véhicules neufs et d’occasion, atelier mécanique, carrosserie-peinture et magasin pièces de rechange. Pour ce cas, l’entreprise compte 110 salariés. Vous êtes membres titulaires du CSE.",
+    "M. Laurent A., 51 ans, est mécanicien à l’atelier après-vente depuis vingt ans : il travaille sous les véhicules levés sur pont, souvent bras au-dessus des épaules, et démonte et remonte des roues complètes de 20 à 25 kg. Absent du 3 mars au 31 août 2026, il a passé sa visite de reprise le 1er septembre. Le 8 septembre, le médecin du travail l'a déclaré inapte à son poste.",
+    "Fin septembre, vous recevez la convocation à la réunion ordinaire du 6 octobre, accompagnée d'une note de la direction. Au même moment, M. A. vous croise devant le distributeur de café de l’atelier : « On m'a proposé la préparation des VO, je ne pouvais pas accepter, je ne tiendrai pas. Maintenant on me parle de licenciement. Est-ce que le CSE peut faire quelque chose ? »",
+    "Les élus se répartissent les documents en binôme pour préparer la réunion."
+  ],
+  "docs": [
+    {
+      "title": "Avis du médecin du travail",
+      "date": "8 septembre 2026",
+      "lines": [
+        "SPSTI – centre de Pau – Avis d’inaptitude",
+        "Salarié : M. Laurent A. – Poste : mécanicien automobile (atelier après-vente)",
+        "Examen : visite de reprise du 1er septembre 2026 ; étude de poste et échange avec l’employeur le 4 septembre 2026",
+        "Conclusion : inapte au poste de mécanicien automobile.",
+        "Conclusions écrites et indications relatives au reclassement : le salarié pourrait occuper un poste sans port de charges supérieures à 10 kg ; sans travail bras au-dessus du niveau des épaules, notamment sous véhicule levé ; permettant d’alterner les positions assise et debout (pas de station debout continue de plus de deux heures).",
+        "Un poste de type réceptionnaire / conseiller service après-vente, diagnostic sur poste aménagé ou administratif serait compatible, le cas échéant après une formation adaptée.",
+        "Fait le 8 septembre 2026 – Dr L. Martin, médecin du travail"
+      ]
+    },
+    {
+      "title": "Convocation et ordre du jour du CSE",
+      "date": "Réunion du 6 octobre 2026",
+      "lines": [
+        "Réunion ordinaire du CSE – mardi 6 octobre 2026, 9h30, salle de réunion du site de Lescar",
+        "Ordre du jour",
+        "1. Approbation du procès-verbal de la réunion du 8 septembre",
+        "2. Point sur l’activité (campagne pneus hiver)",
+        "3. Planning des congés de fin d’année",
+        "4. Information du CSE sur la situation de M. Laurent A., déclaré inapte",
+        "5. Questions diverses"
+      ]
+    },
+    {
+      "title": "Note de la direction aux élus",
+      "date": "29 septembre 2026",
+      "lines": [
+        "Objet : situation de M. Laurent A.",
+        "M. A., mécanicien à l’atelier après-vente, a été absent du 3 mars au 31 août 2026 en raison d’une rupture de la coiffe des rotateurs de l’épaule droite opérée en avril. Le médecin du travail l’a déclaré inapte à son poste le 8 septembre.",
+        "La direction a étudié les postes disponibles au sein de l’entreprise :",
+        "– préparateur de véhicules d’occasion (poste vacant, temps plein) : lavage, aspiration et lustrage des véhicules, travail debout, bras levés pour le toit et le pavillon ;",
+        "– dépanneur-remorqueur (poste vacant) : permis C requis, que M. A. ne possède pas ;",
+        "– conseiller service après-vente / réceptionnaire (poste vacant depuis juillet) : non retenu, le poste nécessitant une formation de quatre semaines au logiciel de gestion d’atelier et aux outils du constructeur, et M. A. n’ayant pas d’expérience de la relation client.",
+        "Le poste de préparateur VO a été proposé à M. A. par courrier du 22 septembre ; il l’a refusé le 25 septembre. En l’absence d’autre solution, la direction envisage d’engager une procédure de licenciement pour inaptitude. Ce point vous est présenté pour information lors de la réunion du 6 octobre.",
+        "La Direction des ressources humaines"
+      ]
+    }
+  ],
+  "questions": [
+    "Pour chacun des trois documents, indiquez qui l’a établi, à quoi il sert et ce qu’il vous apprend. L’un d’eux contient-il une information qui n’aurait pas dû vous être communiquée ? Que faites-vous de cette information ?",
+    "La démarche de la direction à l’égard du CSE vous paraît-elle conforme ? Examinez le calendrier des événements et la manière dont le point est inscrit à l’ordre du jour.",
+    "Confrontez chacun des trois postes aux conclusions écrites du médecin du travail. La recherche de reclassement vous paraît-elle réelle et sérieuse ? Connaissant l’atelier, voyez-vous d’autres pistes ?",
+    "Préparez en binôme : (a) trois questions à poser à la direction lors de la réunion du 6 octobre ; (b) les grandes lignes de la position que le CSE pourrait exprimer. Que répondez-vous à M. A. ?",
+    "Pour aller plus loin : qu’est-ce qui changerait pour M. A. si son inaptitude faisait suite à un accident du travail ?"
+  ]
+}

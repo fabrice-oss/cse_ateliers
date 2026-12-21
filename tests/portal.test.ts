@@ -140,3 +140,21 @@ test('La fermeture individuelle et générale reste effective pour chaque espace
   assert(active(session, day, true));
   assert(!active(session, '2027-02-01', true));
 });
+
+import { galleryFiles } from '../lib/portal/model';
+test('Ordre personnalisé par session, sans éléments privés ou étrangers', () => {
+  const s = {
+    ...session,
+    galleryOrder: ['secret', 'other', 'pdf', 'calendar'],
+  };
+  const participant = view(state, s);
+  assert.deepEqual(participant.sessions[0].galleryOrder, ['pdf', 'calendar']);
+  assert.deepEqual(
+    galleryFiles(participant.nodes, participant.sessions[0]).map((f) => f.id),
+    ['pdf', 'calendar', 'file'],
+  );
+  assert.deepEqual(
+    galleryFiles(participant.nodes, session).map((f) => f.id),
+    ['calendar', 'file', 'pdf'],
+  );
+});

@@ -1,0 +1,182 @@
+.study {
+  min-height: 80vh;
+  background: linear-gradient(135deg, #edf5ff, #fafaff 52%, #f5f1ff);
+  padding: 24px 4% 38px;
+  color: #17263c;
+}
+.study header,
+.workspace nav,
+.controls,
+.bottom,
+.workspace footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.study header,
+.workspace {
+  max-width: 1060px;
+  margin: auto;
+}
+.study header a,
+.study b,
+.study small {
+  color: #005cac;
+  font-size: 14px;
+  font-weight: 600;
+}
+.study b {
+  padding-left: 16px;
+  border-left: 1px solid #bed2ea;
+}
+.study h1 {
+  font-size: clamp(22px, 2.4vw, 34px);
+  line-height: 1.18;
+}
+.workspace {
+  scroll-margin-top: 72px;
+}
+.workspace nav {
+  padding: 22px 0;
+  gap: 6px;
+}
+.study button {
+  border-radius: 24px;
+  border: 1px solid #d2deec;
+  background: white;
+  padding: 10px 17px;
+  font-weight: 600;
+  color: #0057ab;
+  cursor: pointer;
+  font-size: 15px;
+}
+.study button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.study button:hover:enabled {
+  background: #e7f2ff;
+}
+.study button[aria-current],
+.study .primary,
+.study .primary:hover:enabled {
+  background: #006bd6;
+  color: white;
+  border-color: #006bd6;
+}
+.frame {
+  background: white;
+  box-shadow: 0 12px 36px #2e54930e;
+  border: 1px solid #e4ebf5;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.controls,
+.bottom,
+.workspace footer {
+  justify-content: space-between;
+  padding: 16px 3%;
+}
+.controls {
+  border-bottom: 1px solid #eef2fa;
+  color: #0057ab;
+  font-weight: bold;
+}
+.controls button {
+  font-size: 22px;
+  padding: 4px 13px;
+}
+.frame article {
+  min-height: 360px;
+  padding: 26px 6% 20px;
+  line-height: 1.55;
+  font-size: 17px;
+}
+.study h2 {
+  font-size: clamp(25px, 3vw, 38px);
+  line-height: 1.12;
+  margin: 8px 0 20px;
+}
+.study p {
+  margin: 10px 0;
+}
+.study aside {
+  font-size: 14px;
+  margin-top: 22px;
+  background: #eef6ff;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #0057ab;
+}
+.study label {
+  display: block;
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: bold;
+}
+.study textarea {
+  display: block;
+  resize: vertical;
+  border-radius: 14px;
+  border: 1px solid #b8cbe2;
+  width: 100%;
+  background: #fafcff;
+  font: 17px/1.45 Arial;
+  padding: 14px;
+  margin: 5px 0 14px;
+}
+.study textarea:focus {
+  outline: 2px solid #0071df;
+}
+.workspace footer {
+  font-size: 13px;
+  color: #556375;
+  padding: 18px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .next {
+    animation: arrive 0.32s ease-out;
+  }
+  .prev {
+    animation: arrive 0.32s ease-out;
+    --side: -22%;
+  }
+  @keyframes arrive {
+    from {
+      transform: translateX(var(--side, 22%));
+      opacity: 0.3;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 620px) {
+  .workspace nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .study button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .controls button {
+    font-size: 18px;
+    padding: 6px 12px;
+  }
+  .frame article {
+    font-size: 16px;
+    padding: 18px;
+  }
+  .study header {
+    gap: 8px;
+  }
+  .workspace footer {
+    justify-content: center;
+  }
+  .controls {
+    font-size: 14px;
+  }
+}
