@@ -3,6 +3,7 @@ export type Item = {
   id: string;
   parent: string;
   name: string;
+  displayName?: string;
   blob?: string;
   size?: number;
   private?: boolean;

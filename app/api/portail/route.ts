@@ -9,6 +9,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import {
   active,
   space,
+  shared,
   copyTree,
   parisDay,
   interLabel,
@@ -342,6 +343,27 @@ export async function POST(req: NextRequest) {
       state.nodes = state.nodes.filter((n) => !ids.has(n.id));
       for (const s of state.sessions)
         s.grants = s.grants.filter((id) => !ids.has(id));
+    } else if (op === 'move' && node?.blob) {
+      const parent = clean(input.parent);
+      if (
+        typeof input.parent !== 'string' ||
+        (parent && !pool.some((n) => n.id === parent && !n.blob))
+      )
+        return fail('Dossier introuvable.');
+      if (
+        pool.some(
+          (n) =>
+            n.id !== node.id && n.parent === parent && n.name === node.name,
+        )
+      )
+        return fail('Un fichier du même nom existe déjà dans ce dossier.');
+      const visible = shared(pool);
+      if (
+        !visible.includes(node) &&
+        (!parent || visible.some((n) => n.id === parent))
+      )
+        node.private = true;
+      node.parent = parent;
     } else if (op === 'edit' || op === 'folder' || op === 'upload') {
       let parent = clean(input.parent);
       if (parent && !pool.some((n) => n.id === parent && !n.blob))
@@ -363,7 +385,7 @@ export async function POST(req: NextRequest) {
       const parts =
         op === 'upload'
           ? String(input.path || file?.name || '').split('/')
-          : [input.name];
+          : [op === 'edit' && node?.blob ? node.name : input.name];
       const name = clean(parts.pop());
       if (
         !valid(name) ||
@@ -441,8 +463,11 @@ export async function POST(req: NextRequest) {
         if (node) Object.assign(node, data);
         else state.nodes.push({ ...data, owner, id: randomUUID() });
       } else if (op === 'edit' && node) {
-        if (node.blob && name.split('.').pop() !== node.name.split('.').pop())
-          return fail('Conservez l’extension.');
+        if (node.blob && 'displayName' in input) {
+          const label = clean(input.displayName);
+          if (label) node.displayName = label;
+          else delete node.displayName;
+        }
         Object.assign(node, { name, parent, private: !!input.private });
       } else if (op === 'folder')
         state.nodes.push({ name, parent, owner, id: randomUUID() });

@@ -4,6 +4,7 @@ import Artwork from './artwork';
 type Cover = {
   id: string;
   title: string;
+  filename?: string;
   label: string;
   meta: string;
   description?: string;
@@ -71,7 +72,7 @@ export default function Gallery({
               <strong>{item.title}</strong>
               <Artwork
                 id={item.id}
-                title={item.title}
+                title={item.filename || item.title}
                 workshop={name === 'Ateliers'}
               />
               <small>{item.meta}</small>

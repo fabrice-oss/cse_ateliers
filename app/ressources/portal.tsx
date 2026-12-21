@@ -61,10 +61,10 @@ function path(nodes: Item[], id: string): Item[] {
   const n = nodes.find((x) => x.id === id);
   return n ? [...path(nodes, n.parent), n] : [];
 }
+const visibleName = (n: Item) => n.displayName || n.name;
+const dragType = 'application/x-tatwin-document';
 const full = (nodes: Item[], id: string) =>
-  path(nodes, id)
-    .map((x) => x.name)
-    .join(' / ');
+  path(nodes, id).map(visibleName).join(' / ');
 async function request(url: string, body?: object) {
   const r = await fetch(
     url,
@@ -389,6 +389,40 @@ export default function Portal({
     edit(null);
     msg('');
   }
+  const [moving, setMoving] = useState<Item | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  function endMove() {
+    setMoving(null);
+    setTarget(null);
+  }
+  function destination(parent: string) {
+    const available = moving && !busy && moving.parent !== parent;
+    return {
+      'data-move-target': target === parent && available ? 'true' : undefined,
+      onDragOver(e: React.DragEvent) {
+        if (!available || !e.dataTransfer.types.includes(dragType)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        setTarget(parent);
+      },
+      onDragLeave() {
+        setTarget(null);
+      },
+      onDrop(e: React.DragEvent) {
+        if (
+          !available ||
+          !moving ||
+          e.dataTransfer.getData(dragType) !== moving.id
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        const id = moving.id;
+        endMove();
+        void update({ op: 'move', id, parent });
+      },
+    };
+  }
   const [dragging, setDragging] = useState(false);
   function upload(
     files: File[] | Promise<DroppedFile[]>,
@@ -470,18 +504,20 @@ export default function Portal({
     ? nodes
         .filter((n) =>
           query
-            ? n.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())
+            ? [n.name, visibleName(n)].some((text) =>
+                text.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+              )
             : n.parent === folder,
         )
         .sort(
           (a, b) =>
             Number(!!a.blob) - Number(!!b.blob) ||
-            a.name.localeCompare(b.name, 'fr'),
+            visibleName(a).localeCompare(visibleName(b), 'fr'),
         )
     : nodes
         .filter((n) => n.blob)
         .map((n) => ({ ...n, parent: '' }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+        .sort((a, b) => visibleName(a).localeCompare(visibleName(b), 'fr'));
   const percent = Math.ceil((usage(data?.nodes || []) * 100) / quota);
   const toggle = (values: string[], id: string) =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
@@ -987,11 +1023,11 @@ export default function Portal({
                     {listed.map((n) =>
                       allowed ? (
                         <a key={n.id} href={link(n.id)} download>
-                          {n.name} ↓
+                          {visibleName(n)} ↓
                         </a>
                       ) : (
                         <button key={n.id} onClick={() => show(n)}>
-                          {n.name}
+                          {visibleName(n)}
                         </button>
                       ),
                     )}
@@ -1010,7 +1046,8 @@ export default function Portal({
                       },
                       ...listed.map((n) => ({
                         id: n.id,
-                        title: n.name,
+                        title: visibleName(n),
+                        filename: n.name,
                         label: 'Tatwin · ' + n.name.split('.').pop(),
                         meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
                         download: allowed ? link(n.id) : undefined,
@@ -1115,11 +1152,15 @@ export default function Portal({
                 )}
                 <div className="line">
                   <nav>
-                    <button onClick={() => navigate()}>
+                    <button {...destination('')} onClick={() => navigate()}>
                       {trainer && !scope ? 'Bibliothèque' : 'Dossier principal'}
                     </button>
                     {path(nodes, folder).map((n) => (
-                      <button key={n.id} onClick={() => navigate(n.id)}>
+                      <button
+                        key={n.id}
+                        {...destination(n.id)}
+                        onClick={() => navigate(n.id)}
+                      >
                         › {n.name}
                       </button>
                     ))}
@@ -1176,8 +1217,25 @@ export default function Portal({
                   </p>
                 )}
                 {listed.map((n) => (
-                  <article key={n.id} className="line row">
-                    <div>
+                  <article
+                    key={n.id}
+                    className="line row"
+                    {...(!n.blob ? destination(n.id) : {})}
+                  >
+                    <div
+                      draggable={!!n.blob && !busy && !item}
+                      className={n.blob ? 'moveFile' : ''}
+                      onDragStart={(e) => {
+                        if (!n.blob || busy || item) {
+                          e.preventDefault();
+                          return;
+                        }
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData(dragType, n.id);
+                        setMoving(n);
+                      }}
+                      onDragEnd={endMove}
+                    >
                       {!n.blob ? (
                         <button className="dir" onClick={() => navigate(n.id)}>
                           ▰　{n.name}　→
@@ -1187,7 +1245,9 @@ export default function Portal({
                           <small>
                             {n.name.split('.').pop()} · {format(n.size || 0)}
                           </small>
-                          <b>{n.name}</b>
+                          <b title="Glisser vers un dossier">
+                            {visibleName(n)}
+                          </b>
                         </>
                       )}
                       {query && <p>{full(nodes, n.parent)}</p>}
@@ -1215,16 +1275,36 @@ export default function Portal({
                           void update({ ...item, op: 'edit' });
                         }}
                       >
-                        <label>
-                          Nom
-                          <input
-                            required
-                            value={item.name}
-                            onChange={(e) =>
-                              change({ ...item, name: e.target.value })
-                            }
-                          />
-                        </label>
+                        {n.blob ? (
+                          <>
+                            <label>
+                              Nom affiché
+                              <input
+                                maxLength={200}
+                                placeholder={n.name}
+                                value={item.displayName ?? ''}
+                                onChange={(e) =>
+                                  change({
+                                    ...item,
+                                    displayName: e.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                            <p>Nom au téléchargement · {n.name}</p>
+                          </>
+                        ) : (
+                          <label>
+                            Nom du dossier
+                            <input
+                              required
+                              value={item.name}
+                              onChange={(e) =>
+                                change({ ...item, name: e.target.value })
+                              }
+                            />
+                          </label>
+                        )}
                         <label>
                           Emplacement
                           <select
@@ -1299,6 +1379,28 @@ export default function Portal({
             )}
           </fieldset>
         )}
+        {trainer && moving && (
+          <aside className="moveTray">
+            <strong>Déplacer « {visibleName(moving)} » vers</strong>
+            <nav>
+              {moving.parent && (
+                <button {...destination('')}>
+                  {scope ? 'Dossier principal' : 'Bibliothèque'}
+                </button>
+              )}
+              {nodes
+                .filter((n) => !n.blob && n.id !== moving.parent)
+                .map((n) => (
+                  <button key={n.id} {...destination(n.id)}>
+                    {full(nodes, n.id)}
+                  </button>
+                ))}
+              {!moving.parent && !nodes.some((n) => !n.blob) && (
+                <span>Créez d’abord un dossier.</span>
+              )}
+            </nav>
+          </aside>
+        )}
         {pdf && (
           <dialog
             ref={(el) => {
@@ -1307,7 +1409,10 @@ export default function Portal({
             onClose={() => show(null)}
           >
             <button onClick={() => show(null)}>✕ Fermer</button>
-            <iframe title={pdf.name} src={link(pdf.id) + '&preview=1'} />
+            <iframe
+              title={visibleName(pdf)}
+              src={link(pdf.id) + '&preview=1'}
+            />
           </dialog>
         )}
       </section>
