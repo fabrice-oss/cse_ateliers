@@ -1,4 +1,9 @@
 'use client';
+import {
+  chunkSize,
+  maxFileSize,
+  allowedDocument,
+} from '../../lib/portal/upload';
 import Gallery from '../gallery';
 import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
@@ -76,9 +81,14 @@ async function request(url: string, body?: object) {
       : { cache: 'no-store' },
   );
   if (r.status === 401 && !body) return null;
+  if (r.status === 413)
+    throw Error(
+      'Envoi trop volumineux. Rechargez la page et réessayez (50 Mo maximum par fichier).',
+    );
   if (!r.ok)
     throw Error(
-      (await r.json().catch(() => null))?.error || 'Opération impossible.',
+      (await r.json().catch(() => null))?.error ||
+        'Échec de la requête (HTTP ' + r.status + '). Veuillez réessayer.',
     );
   return r.json();
 }
@@ -382,19 +392,62 @@ export default function Portal({
     void run(async () => {
       let rev = data!.rev;
       for (const file of files) {
-        const body = new FormData();
-        for (const [key, value] of Object.entries({
+        if (!file.size) throw Error(file.name + ' est vide.');
+        if (file.size > maxFileSize)
+          throw Error(file.name + ' dépasse la limite de 50 Mo par fichier.');
+        if (!allowedDocument.test(file.name))
+          throw Error(file.name + ' : format non pris en charge.');
+        const meta = {
           op: 'upload',
           scope,
           parent,
           id,
           rev: String(rev),
           path: file.webkitRelativePath || file.name,
-          file,
-        }))
-          body.append(key, value);
-        wait('Import · ' + file.name);
-        const next = await request(api, body);
+        };
+        const upload = file.size > chunkSize ? crypto.randomUUID() : '';
+        const size = String(file.size);
+        let next;
+        try {
+          for (let start = 0; start < file.size; start += chunkSize) {
+            const body = new FormData();
+            for (const [key, value] of Object.entries(meta))
+              body.append(key, value);
+            if (upload) {
+              body.append('upload', upload);
+              body.append('index', String(start / chunkSize));
+              body.append('size', size);
+            }
+            body.append(
+              'file',
+              file.slice(start, start + chunkSize),
+              file.name,
+            );
+            wait(
+              'Import · ' +
+                file.name +
+                ' · ' +
+                (1 + start / chunkSize) +
+                ' / ' +
+                Math.ceil(file.size / chunkSize),
+            );
+            next = await request(api, body);
+          }
+          if (upload) {
+            wait('Finalisation · ' + file.name);
+            next = await request(api, { ...meta, upload, size });
+          }
+        } catch (error) {
+          if (upload)
+            await request(api, { op: 'discardParts', upload, size }).catch(
+              () => null,
+            );
+          throw Error(
+            file.name +
+              ' — ' +
+              (error instanceof Error ? error.message : 'Import interrompu.'),
+          );
+        }
         set(next);
         rev = next.rev;
       }

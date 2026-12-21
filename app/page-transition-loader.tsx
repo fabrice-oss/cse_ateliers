@@ -49,7 +49,7 @@ export default function PageTransitionLoader() {
   return (
     <div className={`page-loader${visible ? ' visible' : ''}`} aria-hidden={!visible}>
       <div className="page-loader-spinner" aria-hidden="true" />
-      <p role="status" aria-live="polite">Chargement de l’atelier…</p>
+      <p role="status" aria-live="polite">Chargement en cours…</p>
     </div>
   );
 }

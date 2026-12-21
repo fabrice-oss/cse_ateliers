@@ -1,3 +1,9 @@
+import {
+  chunkKeys,
+  chunkSize,
+  maxFileSize,
+  allowedDocument,
+} from '../../../lib/portal/upload';
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
 import {
@@ -193,6 +199,12 @@ export async function POST(req: NextRequest) {
     }
     if (auth(state, req.cookies.get(cookie)?.value) !== 'admin')
       return fail('Connexion formateur requise.', 401);
+    if (op === 'discardParts') {
+      const keys = chunkKeys(String(input.upload), Number(input.size));
+      if (!keys.length) return fail('Import incorrect.');
+      await Promise.allSettled(keys.map(remove));
+      return NextResponse.json({ ok: true }, { headers });
+    }
     if (Number(input.rev) !== state.rev)
       return fail('La bibliothèque a changé. Rechargez la page.', 409);
     if (op === 'password') {
@@ -337,17 +349,20 @@ export async function POST(req: NextRequest) {
       if (id && (!node || branch(pool, id).has(parent)))
         return fail('Déplacement impossible.');
       const file = input.file;
-      if (
-        op === 'upload' &&
-        (!(file instanceof File) ||
-          !file.size ||
-          file.size > 50000000 ||
-          usage(state.nodes) + file.size - (node?.size || 0) > quota)
-      )
-        return fail('Fichier vide, trop lourd ou quota dépassé.');
+      const split = op === 'upload' && !!input.upload;
+      const fileSize = split ? Number(input.size) : file?.size;
+      if (op === 'upload') {
+        if (!Number.isSafeInteger(fileSize) || !fileSize || fileSize < 0)
+          return fail('Fichier vide ou taille incorrecte.');
+        if (fileSize > maxFileSize)
+          return fail('Ce fichier dépasse la limite de 50 Mo.');
+        if (usage(state.nodes.filter((n) => n.id !== id)) + fileSize > quota)
+          return fail('Espace insuffisant dans la bibliothèque (1 Go).');
+        if (!split && !(file instanceof File)) return fail('Fichier manquant.');
+      }
       const parts =
         op === 'upload'
-          ? String(input.path || file.name).split('/')
+          ? String(input.path || file?.name || '').split('/')
           : [input.name];
       const name = clean(parts.pop());
       if (
@@ -374,12 +389,46 @@ export async function POST(req: NextRequest) {
       )
         return fail('Ce nom existe déjà. Utilisez Remplacer.');
       if (op === 'upload') {
-        if (
-          (node && !node.blob) ||
-          !/(\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|odt|ods|csv|zip))$/i.test(name)
-        )
+        if ((node && !node.blob) || !allowedDocument.test(name))
           return fail('Format non pris en charge.');
-        const bytes = await file.arrayBuffer();
+        let bytes: ArrayBuffer;
+        if (split) {
+          const keys = chunkKeys(String(input.upload), fileSize);
+          if (!keys.length) return fail('Import incorrect.');
+          if (input.index !== undefined) {
+            const index = Number(input.index);
+            if (
+              !Number.isInteger(index) ||
+              !keys[index] ||
+              !(file instanceof File) ||
+              file.size !== Math.min(chunkSize, fileSize - index * chunkSize)
+            )
+              return fail('Envoi incomplet.');
+            if (
+              index === 0 &&
+              /\.pdf$/i.test(name) &&
+              (await file.slice(0, 5).text()) !== '%PDF-'
+            )
+              return fail('PDF invalide.');
+            await put(keys[index], await file.arrayBuffer());
+            return NextResponse.json({ ok: true }, { headers });
+          }
+          bytes = new ArrayBuffer(fileSize);
+          const output = new Uint8Array(bytes);
+          try {
+            for (const [i, key] of keys.entries()) {
+              const part = await new Response(await content(key)).arrayBuffer();
+              if (
+                part.byteLength !==
+                Math.min(chunkSize, fileSize - i * chunkSize)
+              )
+                return fail('Import incomplet. Relancez l’import.');
+              output.set(new Uint8Array(part), i * chunkSize);
+            }
+          } finally {
+            await Promise.allSettled(keys.map(remove));
+          }
+        } else bytes = await file.arrayBuffer();
         if (
           /\.pdf$/i.test(name) &&
           Buffer.from(bytes).toString('ascii', 0, 5) !== '%PDF-'
@@ -388,7 +437,7 @@ export async function POST(req: NextRequest) {
         added = randomUUID();
         await put(added, bytes);
         if (node?.blob) old.push(node.blob);
-        const data = { name, parent, blob: added, size: file.size };
+        const data = { name, parent, blob: added, size: fileSize };
         if (node) Object.assign(node, data);
         else state.nodes.push({ ...data, owner, id: randomUUID() });
       } else if (op === 'edit' && node) {
