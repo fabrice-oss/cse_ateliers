@@ -7,7 +7,7 @@ import Logout from './logout';
 
 export default async function Mast() {
   const token = (await cookies()).get('tatwin-docs')?.value;
-  const user = token ? auth(await read(), token) : null;
+  const user = token ? auth(await read(), token, 'either') : null;
   return (
     <header className="tatwinBar">
       <a href="/" aria-label="Les outils CSE — Accueil">

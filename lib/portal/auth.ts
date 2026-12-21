@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac, timingSafeEqual, pbkdf2, randomBytes } from 'node:crypto';
-import { active, type Session, type State } from './model';
+import { active, type State } from './model';
 export const password = () =>
   process.env.DOCS_ADMIN_PASSWORD ||
   (process.env.NODE_ENV !== 'production'
@@ -27,7 +27,11 @@ export function sign(
       .digest('hex')
   );
 }
-export function auth(state: State, token = '') {
+export function auth(
+  state: State,
+  token = '',
+  access: 'resources' | 'workshops' | 'either' = 'resources',
+) {
   const [id, end] = token.split('.');
   const s = state.sessions.find((s) => s.id === id);
   if (
@@ -42,20 +46,13 @@ export function auth(state: State, token = '') {
     )
   )
     return null;
-  return id === 'admin' ? 'admin' : s && active(s) ? s : null;
+  if (id === 'admin') return 'admin';
+  if (!s) return null;
+  const resources = access !== 'workshops' && active(s);
+  const workshops = access !== 'resources' && active(s, undefined, true);
+  return resources || workshops ? s : null;
 }
 
-export function workshopCode(s: Session) {
-  if (s.workshopCode) return s.workshopCode;
-  return createHmac('sha256', password()!)
-    .update('atelier-code:' + s.id)
-    .digest('hex')
-    .slice(0, 8)
-    .toUpperCase();
-}
-export function workshopToken(s: Session, end = Date.now() + 8 * 3600000) {
-  return sign(s.id, 'ateliers:' + workshopCode(s), end);
-}
 import { promisify } from 'node:util';
 const derive = promisify(pbkdf2);
 export async function hashPassword(

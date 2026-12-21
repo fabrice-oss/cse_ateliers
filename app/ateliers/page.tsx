@@ -219,7 +219,6 @@ const workshops = [
 
 export default async function Catalogue() {
   const session = await current(
-    (await cookies()).get('tatwin-ateliers')?.value,
     (await cookies()).get('tatwin-docs')?.value,
   );
   if (!session) redirect('/acces-ateliers');

@@ -14,8 +14,10 @@ En développement, sans DOCS_SUPABASE_SECRET, le serveur lit .tatwin-data/state.
 
 Chaque code est commun à un groupe. Le renouveler invalide les cookies liés à l’ancien code. Fermer suspend l’accès. La réouverture peut rendre à nouveau valables les cookies non expirés. Les cookies expirent après huit heures. Pour révoquer définitivement, renouveler le code.
 
-Un dossier partagé expose tous ses descendants actuels et futurs sauf les éléments privés. Déplacer un fichier peut donc modifier son audience. Remplacer un fichier le met à jour pour toutes les sessions. Le mode aperçu PDF n’empêche pas une copie depuis le lecteur du navigateur. Un code ateliers valide est nécessaire, y compris pour les QR codes. Les réponses aux exercices restent sur les appareils.
+Un dossier partagé expose tous ses descendants actuels et futurs sauf les éléments privés. Déplacer un fichier peut donc modifier son audience. Remplacer un fichier le met à jour pour toutes les sessions. Le mode aperçu PDF n’empêche pas une copie depuis le lecteur du navigateur. Les liens et QR codes des ateliers exigent le code de session et une autorisation pour l’atelier visé. Les réponses aux exercices restent sur les appareils.
 
-## Codes d’entreprise
+## Code de session
 
-Chaque session dispose de deux codes distincts. Le code documents ouvre le dossier virtuel de l’entreprise, composé des éléments sélectionnés par le formateur. Le code ateliers ouvre le carrousel et les liens directs autorisés. Dupliquer une session réinitialise les partages, les codes et les dates. Les deux codes expirent ensemble au bout de un mois calendaire. Les connexions de huit heures ne repoussent jamais cette date. La fermeture suspend les accès. Le renouvellement après expiration crée une nouvelle période.
+Le code participants existant identifie la session pour les deux espaces. Les anciens codes ateliers ne sont plus acceptés. Les connexions déjà ouvertes avec le code participants restent valides jusqu’à leur expiration. Les personnes connectées uniquement avec l’ancien code ateliers doivent saisir le code participants.
+
+Sur l’accueil ou via le QR de formation, la saisie du code affiche les cartes autorisées. Un QR d’atelier ouvre directement l’activité si elle est autorisée. Dans l’administration, « Espaces autorisés » propose les deux espaces aux mêmes dates, les deux à des dates distinctes ou un seul des deux. Les dates sont inclusives, à l’heure de Paris. Une connexion de huit heures ne prolonge aucun droit. Modifier les dates conserve le code. Renouveler le code invalide la connexion aux deux espaces.

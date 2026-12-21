@@ -56,7 +56,6 @@ const title = (w: string) => labels[w.split('/').pop()!] || w;
 const blank: Session = {
   id: '',
   code: '',
-  workshopCode: '',
   company: '',
   site: '',
   provider: 'FORMOZ',
@@ -150,10 +149,9 @@ function Share({ session: s }: { session: Session }) {
         </a>
       )}
       <div>
-        <small>Code documents</small>
+        <small>Code de session</small>
         <strong>{s.code}</strong>
-        <small>Code ateliers</small>
-        <strong>{s.workshopCode}</strong>
+
         <button
           onClick={() =>
             navigator.clipboard.writeText(url).then(
@@ -184,20 +182,13 @@ function PeriodFields({
 }) {
   const key = workshops ? 'workshopFrom' : 'from';
   const end = workshops ? 'workshopUntil' : 'until';
-  const enabled = workshops ? 'workshopsEnabled' : 'resourcesEnabled';
+
   const start = draft[key] || parisDay();
   const finish = draft[end] || lastDay(start);
   return (
     <div className="periodBox">
       {draft.separate && (
-        <label>
-          <input
-            type="checkbox"
-            checked={draft[enabled] !== false}
-            onChange={(e) => edit({ ...draft, [enabled]: e.target.checked })}
-          />
-          {workshops ? 'Ateliers' : 'Ressources et calendrier'}
-        </label>
+        <strong>{workshops ? 'Ateliers' : 'Ressources et calendrier'}</strong>
       )}
       <div className="fields">
         <label>
@@ -575,16 +566,17 @@ export default function Portal({
               const code = new FormData(e.currentTarget).get('code');
               void run(async () => {
                 await request(api, { op: 'login', code, id: slug, admin });
-                window.location.reload();
+                if (admin) window.location.reload();
+                else window.location.replace('/');
               });
             }}
           >
             <small>{admin ? 'Administration' : 'Accès participant'}</small>
-            <h1>{admin ? 'Mon compte' : 'Mes ressources de formation'}</h1>
+            <h1>{admin ? 'Mon compte' : 'Accéder à ma formation'}</h1>
             <label>
               {admin
                 ? 'Mot de passe formateur'
-                : 'Code documents transmis par votre formateur'}
+                : 'Code de session transmis par votre formateur'}
               <input
                 type="password"
                 name="code"
@@ -768,7 +760,6 @@ export default function Portal({
                               site: '',
                               id: '',
                               code: '',
-                              workshopCode: '',
                               open: false,
                               from: '',
                               until: '',
@@ -817,7 +808,7 @@ export default function Portal({
                     : 'Un dossier réservé à cette session. Seul le nom de l’entreprise est obligatoire.'}
                 </p>
                 <label>
-                  Code documents
+                  Code de session
                   <input
                     value={draft.code}
                     onChange={(e) =>
@@ -825,30 +816,17 @@ export default function Portal({
                     }
                     pattern="[A-Za-z0-9]{6,16}"
                     maxLength={16}
-                    placeholder="Généré automatiquement si vide"
-                    autoComplete="off"
-                  />
-                </label>
-                <label>
-                  Code ateliers
-                  <input
-                    value={draft.workshopCode || ''}
-                    onChange={(e) =>
-                      edit({
-                        ...draft,
-                        workshopCode: e.target.value.toUpperCase(),
-                      })
+                    placeholder={
+                      draft.id
+                        ? 'Code actuel conservé si vide'
+                        : 'Généré automatiquement si vide'
                     }
-                    pattern="[A-Za-z0-9]{6,16}"
-                    maxLength={16}
-                    placeholder="Généré automatiquement si vide"
                     autoComplete="off"
                   />
                 </label>
                 <p>
-                  Deux codes distincts, chacun de 6 à 16 lettres ou chiffres. Le
-                  code documents ouvre uniquement le dossier de cette session.
-                  Le code ateliers donne accès aux activités sélectionnées.
+                  Un seul code pour les espaces autorisés. Utilisez 6 à 16
+                  lettres ou chiffres.
                 </p>
                 <div className="fields">
                   {Object.entries({
@@ -902,37 +880,50 @@ export default function Portal({
                   Activer les accès aux dates choisies (heure de Paris)
                 </label>
                 <label>
-                  Périodes d’accès
+                  Espaces autorisés
                   <select
-                    value={draft.separate ? 'split' : 'same'}
+                    value={
+                      !draft.separate
+                        ? 'same'
+                        : draft.resourcesEnabled === false
+                          ? 'workshops'
+                          : draft.workshopsEnabled === false
+                            ? 'resources'
+                            : 'split'
+                    }
                     onChange={(e) => {
-                      const separate = e.target.value === 'split';
+                      const mode = e.target.value;
+                      const start = draft.from || parisDay();
                       edit({
                         ...draft,
-                        separate,
-                        ...(separate
-                          ? {
-                              workshopFrom: draft.from || parisDay(),
-                              workshopUntil:
-                                draft.until ||
-                                lastDay(draft.from || parisDay()),
-                              resourcesEnabled: true,
-                              workshopsEnabled: true,
-                            }
-                          : {}),
+                        separate: mode !== 'same',
+                        resourcesEnabled: mode !== 'workshops',
+                        workshopsEnabled: mode !== 'resources',
+                        workshopFrom: draft.separate
+                          ? draft.workshopFrom || start
+                          : start,
+                        workshopUntil: draft.separate
+                          ? draft.workshopUntil || draft.until || lastDay(start)
+                          : draft.until || lastDay(start),
                       });
                     }}
                   >
-                    <option value="same">
-                      Même période pour les deux espaces
-                    </option>
+                    <option value="same">Les deux espaces · mêmes dates</option>
                     <option value="split">
-                      Périodes distinctes par espace
+                      Les deux espaces · dates distinctes
+                    </option>
+                    <option value="resources">
+                      Espace participants uniquement
+                    </option>
+                    <option value="workshops">
+                      Espace ateliers uniquement
                     </option>
                   </select>
                 </label>
-                <PeriodFields draft={draft} edit={edit} />
-                {draft.separate && (
+                {(!draft.separate || draft.resourcesEnabled !== false) && (
+                  <PeriodFields draft={draft} edit={edit} />
+                )}
+                {draft.separate && draft.workshopsEnabled !== false && (
                   <PeriodFields draft={draft} edit={edit} workshops />
                 )}
                 <label>
@@ -1050,7 +1041,7 @@ export default function Portal({
                         type="button"
                         onClick={() =>
                           confirm(
-                            'Invalider les deux codes et en générer deux nouveaux ? Les périodes affichées seront conservées.',
+                            'Invalider le code de session et en générer un nouveau ? Les périodes affichées seront conservées.',
                           ) &&
                           update({
                             op: 'session',
@@ -1060,7 +1051,7 @@ export default function Portal({
                           })
                         }
                       >
-                        Renouveler les deux codes
+                        Renouveler le code
                       </button>
                       <button
                         type="button"

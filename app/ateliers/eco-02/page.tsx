@@ -6,7 +6,6 @@ import Study from './study';
 export default async function Page() {
   const jar = await cookies();
   const session = await current(
-    jar.get('tatwin-ateliers')?.value,
     jar.get('tatwin-docs')?.value,
   );
   if (!session?.workshops.includes('/ateliers/eco-02')) redirect('/ateliers');

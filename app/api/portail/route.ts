@@ -37,8 +37,6 @@ import {
   verifyPassword,
   hashPassword,
   equal,
-  workshopCode,
-  workshopToken,
 } from '../../../lib/portal/auth';
 import { availableWorkshops } from '../../../lib/workshop-access';
 const headers = {
@@ -54,17 +52,16 @@ const json = (state: State, choices?: { id: string; label: string }[]) =>
       choices,
       rev: state.rev,
       nodes: state.nodes,
-      sessions: state.sessions.map((s) =>
-        s.code ? { ...s, workshopCode: workshopCode(s) } : s,
-      ),
+      sessions: state.sessions.map((s) => ({ ...s, workshopCode: undefined })),
       cloud,
     },
     { headers },
   );
 const cookie = 'tatwin-docs';
-function login(token: string, name = cookie) {
-  const response = NextResponse.json({ ok: true }, { headers });
-  response.cookies.set(name, token, {
+function login(token: string, workshopAccess = false) {
+  const response = NextResponse.json({ ok: true, workshopAccess }, { headers });
+  response.cookies.delete('tatwin-ateliers');
+  response.cookies.set(cookie, token, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
@@ -151,12 +148,7 @@ export async function POST(req: NextRequest) {
       : null;
     const input = form ? Object.fromEntries(form) : await req.json();
     const { op, id } = input;
-    if (op === 'leaveWorkshops') return login('', 'tatwin-ateliers');
-    if (op === 'logout') {
-      const r = login('');
-      r.cookies.delete('tatwin-ateliers');
-      return r;
-    }
+    if (op === 'logout' || op === 'leaveWorkshops') return login('');
     const state = await read();
     if (op === 'login' || op === 'workshops') {
       const ip = req.headers.get('x-real-ip') || 'local';
@@ -166,36 +158,26 @@ export async function POST(req: NextRequest) {
       attempts.set(ip, limit);
       if (++limit.n > 12) return fail('Patientez une minute.', 429);
       const value = clean(input.code);
-      if (op === 'workshops') {
-        const match = state.sessions.find(
-          (s) =>
-            active(s, undefined, true) &&
-            equal(value.toUpperCase(), workshopCode(s)),
-        );
-        if (!match) return fail('Code incorrect ou session fermée.', 401);
+      if (op === 'login' && input.admin) {
+        if (!(await verifyPassword(state, input.code)))
+          return fail('Mot de passe incorrect.', 401);
         attempts.delete(ip);
-        const response = login(workshopToken(match), 'tatwin-ateliers');
-        const docs = auth(state, req.cookies.get(cookie)?.value);
-        if (docs && docs !== 'admin' && docs.id !== match.id)
-          response.cookies.delete(cookie);
-        return response;
+        return login(sign('admin', state.admin_hash || ''));
       }
-      const s = state.sessions.find(
-        (s) =>
-          active(s) &&
-          (!id || s.id === id) &&
-          equal(value.toUpperCase(), s.code),
-      );
-      if (input.admin ? await verifyPassword(state, input.code) : s) {
-        attempts.delete(ip);
-        const response = login(
-          input.admin
-            ? sign('admin', state.admin_hash || '')
-            : sign(s!.id, s!.code),
+      const match =
+        value &&
+        state.sessions.find(
+          (s) =>
+            (!id || s.id === id) &&
+            equal(value.toUpperCase(), s.code.toUpperCase()) &&
+            (active(s) || active(s, undefined, true)),
         );
-        if (req.cookies.get('tatwin-ateliers')?.value.split('.')[0] !== s?.id)
-          response.cookies.delete('tatwin-ateliers');
-        return response;
+      if (match) {
+        attempts.delete(ip);
+        return login(
+          sign(match.id, match.code),
+          active(match, undefined, true),
+        );
       }
       return fail('Code incorrect ou accès fermé.', 401);
     }
@@ -263,28 +245,25 @@ export async function POST(req: NextRequest) {
             'Vérifiez les dates. La fin doit être égale ou postérieure au début.',
           );
       }
-      const selected = input.reset
-        ? code()
-        : clean(d.workshopCode).toUpperCase() || code();
+      const requested = clean(d.code);
       const participant = input.reset
         ? code()
-        : clean(d.code).toUpperCase() || code();
-      const used = state.sessions
-        .filter((x) => x.id !== id)
-        .flatMap((x) => [x.code, workshopCode(x)]);
+        : session && (!requested || d.code === session.code)
+          ? session.code
+          : requested.toUpperCase() || code();
+      const used = state.sessions.some(
+        (x) =>
+          x.id !== id && x.code.toUpperCase() === participant.toUpperCase(),
+      );
       if (
-        selected === participant ||
-        [selected, participant].some(
-          (c) => !/^[A-Z0-9]{6,16}$/.test(c) || used.includes(c),
-        ) ||
-        selected === session?.code ||
-        participant === (session && workshopCode(session))
+        used ||
+        (participant !== session?.code && !/^[A-Z0-9]{6,16}$/.test(participant))
       )
         return fail(
-          'Utilisez deux codes distincts et disponibles de 6 à 16 lettres ou chiffres.',
+          'Utilisez un code disponible de 6 à 16 lettres ou chiffres.',
         );
       const s: Session = {
-        workshopCode: selected,
+        workshopCode: undefined,
         kind,
         id: key,
         code: participant,

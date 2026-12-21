@@ -1,4 +1,6 @@
-import { current } from './lib/portal/current';
+import { auth } from './lib/portal/auth';
+import { active } from './lib/portal/model';
+import { read } from './lib/portal/store';
 import { NextRequest, NextResponse } from 'next/server';
 import { availableWorkshops } from './lib/workshop-access';
 export async function proxy(request: NextRequest) {
@@ -23,15 +25,17 @@ export async function proxy(request: NextRequest) {
     r.headers.set('Cache-Control', 'private, no-store');
     return r;
   };
+  const token = request.cookies.get('tatwin-docs')?.value;
+  const session = token ? auth(await read(), token, 'either') : null;
   if (path === '/acces-ateliers') {
-    const admin = await current('', request.cookies.get('tatwin-docs')?.value);
-    return admin ? redirect('/ateliers') : NextResponse.next();
+    if (!session) return NextResponse.next();
+    return redirect(
+      session === 'admin' || active(session, undefined, true)
+        ? '/ateliers'
+        : '/',
+    );
   }
   if (!catalog && !availableWorkshops.has(owner)) return redirect('/ateliers');
-  const session = await current(
-    request.cookies.get('tatwin-ateliers')?.value,
-    request.cookies.get('tatwin-docs')?.value,
-  );
   if (!session) {
     if (media) return new NextResponse(null, { status: 401 });
     return redirect(
@@ -39,7 +43,9 @@ export async function proxy(request: NextRequest) {
         encodeURIComponent(path + request.nextUrl.search),
     );
   }
-  if (!catalog && !session.workshops.includes(owner))
+  if (session !== 'admin' && !active(session, undefined, true))
+    return media ? new NextResponse(null, { status: 403 }) : redirect('/');
+  if (!catalog && session !== 'admin' && !session.workshops.includes(owner))
     return media
       ? new NextResponse(null, { status: 403 })
       : redirect('/ateliers');
