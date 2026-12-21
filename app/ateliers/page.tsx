@@ -7,6 +7,7 @@ import Carousel from './carousel';
 const workshops = [
   {number:'01',title:'Le règlement sous drapeau rouge',description:'Chez Alpine Racing Technologies, préparez la réunion du CSE et défendez votre position sur la prime de déplacement.',meta:'30 min · 3 à 4 élus · PDF',href:'/ateliers/eco-01',accent:'blue'},
   {number:'02',title:'Les chiffres derrière la performance',description:'Le simulateur de la prochaine monoplace est en suspens. Examinez les comptes et rendez un avis motivé.',meta:'1 h · 3 à 4 élus · PDF',href:'/ateliers/eco-02',accent:'blue'},
+  {number:'03',title:'La course contre la montre',description:'Nouvelles équipes de nuit, simulateur saturé et dialogue rompu. Préparez la rencontre avec la direction et jouez la réunion.',meta:'1 h 30 · Jeu de rôle · PDF',href:'/ateliers/eco-03',accent:'blue'},
   {
     number: '01',
     type: 'Étude de cas',

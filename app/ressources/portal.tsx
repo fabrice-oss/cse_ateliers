@@ -39,6 +39,7 @@ const format = (size: number) =>
     ? (size / 1e6).toFixed(1) + ' Mo'
     : Math.ceil(size / 1000) + ' Ko';
 const labels: Record<string, string> = {
+  'eco-03': '03 · La course contre la montre',
   'eco-02': '02 · Les chiffres derrière la performance',
   'eco-01': '01 · Le règlement sous drapeau rouge',
   'lescar-2029': '02 · Orientations stratégiques · Lescar 2029',

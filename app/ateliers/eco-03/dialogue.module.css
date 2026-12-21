@@ -1,0 +1,61 @@
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.matrix > div,
+.matrix > button {
+  background: #f2f7ff;
+  border-radius: 14px;
+  padding: 15px;
+  border: 1px solid #d1e0f7;
+}
+.matrix > div > button {
+  display: block;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.matrix > button[aria-pressed='true'] {
+  color: white;
+  background: #005ad9 !important;
+  border-color: #005ad9;
+}
+.matrix .wide {
+  grid-column: 1/-1;
+  background: #fff5f8;
+  color: #a12f59;
+  border-color: #e9bdcf;
+}
+.matrix .wide[aria-pressed='true'] {
+  background: #9c2759 !important;
+  color: white;
+}
+.matrix small {
+  display: block;
+  margin-top: 8px;
+}
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.clock strong {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+  color: #004eb8;
+}
+@media (max-width: 590px) {
+  .matrix > div {
+    grid-column: 1/-1;
+  }
+  .matrix > button {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .clock strong {
+    font-size: 18px;
+  }
+}
