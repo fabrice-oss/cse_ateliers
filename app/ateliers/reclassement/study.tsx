@@ -1,29 +1,17 @@
 'use client';
 import { useRef, useState, useEffect } from 'react';
 import type source from './dossier.json';
+import OpinionCards from './opinion-cards';
+import { steps } from './opinion';
 import styles from './style.module.css';
 
-const tabs = ['Contexte', 'Documents', 'Questions', 'Position du CSE'];
+const tabs = ['Contexte', 'Documents', 'Questions', 'Avis motivé du CSE'];
 const headings = [
   'Analyse des documents',
   'Démarche de la direction',
   'Postes et reclassement',
   'Préparation de la réunion',
   'Pour aller plus loin',
-];
-const opinion = [
-  [
-    'Position du CSE',
-    'Quelles grandes lignes le CSE pourrait-il présenter à la direction ?',
-  ],
-  [
-    'Motifs et demandes',
-    'Quels faits justifient votre position ? Quelles suites demandez-vous ?',
-  ],
-  [
-    'Réponse à M. A.',
-    'Que répondez-vous au salarié à l’issue de votre analyse ?',
-  ],
 ];
 export default function Study({
   dossier,
@@ -75,16 +63,10 @@ export default function Study({
           ]
         : ['Votre réponse'],
   }));
-  const position = opinion.map(([title, prompt]) => ({
-    title,
-    prompt,
-    fields: [title],
-  }));
-  const sections = [...questions, ...position];
   const index = positions[tab],
-    counts = [1, dossier.docs.length, questions.length, position.length];
+    counts = [1, dossier.docs.length, questions.length, steps.length];
   const selected = tab === 2 ? index : questions.length + index;
-  const task = sections[selected],
+  const task = questions[selected],
     doc = dossier.docs[index];
   const first = tab === 0,
     last = tab === 3 && index === counts[tab] - 1;
@@ -101,12 +83,12 @@ export default function Study({
     else if (index + d >= counts[tab]) go(tab + 1, 0);
     else go(tab, index + d);
   }
-  async function download() {
+  async function download(onlyOpinion = false) {
     setBusy(true);
     fail('');
     try {
       const { report } = await import('./report');
-      report(sections, answers);
+      report(questions, answers, onlyOpinion);
     } catch {
       fail('Export impossible. Réessayez en vérifiant votre connexion.');
     } finally {
@@ -208,6 +190,15 @@ export default function Study({
                   <p key={i}>{p}</p>
                 ))}
               </>
+            ) : tab === 3 ? (
+              <OpinionCards
+                index={index}
+                a={answers}
+                change={change}
+                busy={busy}
+                download={() => download(true)}
+                go={(i) => go(3, i)}
+              />
             ) : (
               <>
                 <h2>{task.title}</h2>
@@ -227,7 +218,7 @@ export default function Study({
                 })}
                 {selected === 3 && (
                   <button onClick={() => go(3, 0)}>
-                    Rédiger la position et la réponse au salarié →
+                    Rédiger l’avis motivé et la réponse au salarié →
                   </button>
                 )}
               </>
@@ -246,7 +237,11 @@ export default function Study({
         </div>
         <footer>
           <span role="status">{status}</span>
-          <button className={styles.primary} disabled={busy} onClick={download}>
+          <button
+            className={styles.primary}
+            disabled={busy}
+            onClick={() => download()}
+          >
             {busy ? 'Export en cours…' : 'Exporter le PDF · A4 paysage'}
           </button>
         </footer>

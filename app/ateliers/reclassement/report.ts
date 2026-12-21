@@ -1,7 +1,9 @@
+import { meeting, opinionData } from './opinion';
 import { jsPDF } from 'jspdf';
 export function report(
   sections: { title: string; prompt: string; fields: string[] }[],
   answers: Record<string, string>,
+  onlyOpinion = false,
 ) {
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -17,7 +19,28 @@ export function report(
       .replace(/Œ/g, 'OE')
       .replace(/[→]/g, '>');
   let y = 0;
-  sections.forEach(({ title, prompt, fields }, i) => {
+  const opinion = opinionData(answers);
+  const questions = sections.map((section, i) => ({
+    ...section,
+    values: section.fields.map((_, j) => answers[i + '-' + j]),
+    formal: false,
+  }));
+  const letter = {
+    title: opinion.title,
+    prompt: meeting,
+    fields: opinion.blocks.map((b) => b[0]),
+    values: opinion.blocks.map((b) => b[1]),
+    formal: true,
+  };
+  const response = {
+    title: 'Réponse à M. A.',
+    prompt: 'Que répondez-vous au salarié à l’issue de votre analyse ?',
+    fields: ['Réponse à M. A.'],
+    values: [answers['7-0']],
+    formal: false,
+  };
+  const pages = onlyOpinion ? [letter] : [...questions, letter, response];
+  pages.forEach(({ title, prompt, fields, values, formal }, i) => {
     function page(cont = false) {
       if (i || cont) doc.addPage();
       doc.setFillColor('#eef5ff').rect(0, 0, width, 102, 'F');
@@ -26,7 +49,9 @@ export function report(
         .setFont('helvetica', 'bold')
         .setFontSize(12)
         .text(
-          'TATWIN    /    ATELIER 01      •      RECLASSEMENT OU LICENCIEMENT ?',
+          formal
+            ? 'COMITÉ SOCIAL ET ÉCONOMIQUE     /     PAU-LESCAR'
+            : 'TATWIN    /    ATELIER 01      •      RECLASSEMENT OU LICENCIEMENT ?',
           38,
           33,
         );
@@ -64,7 +89,7 @@ export function report(
     fields.forEach((field, j) => {
       if (y > height - 100) page(true);
       paragraph(field, 14, true, true);
-      paragraph(answers[i + '-' + j]?.trim() || 'Non renseigné', 18);
+      paragraph(values[j]?.trim() || 'Non renseigné', formal ? 14 : 18);
     });
   });
   const total = doc.getNumberOfPages();
@@ -78,5 +103,9 @@ export function report(
     );
     doc.text(i + ' / ' + total, width - 38, height - 23, { align: 'right' });
   }
-  doc.save('Atelier-01-Reclassement-CSE.pdf');
+  doc.save(
+    onlyOpinion
+      ? 'Avis-motive-CSE-Reclassement.pdf'
+      : 'Atelier-01-Reclassement-CSE.pdf',
+  );
 }

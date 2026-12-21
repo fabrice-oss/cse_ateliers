@@ -180,3 +180,55 @@
     font-size: 14px;
   }
 }
+.decision {
+  margin: 22px 0;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.decision legend {
+  font-weight: 600;
+  font-size: 16px;
+}
+.study .decision label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  border: 1px solid #c6d6eb;
+  cursor: pointer;
+  flex: 1;
+  min-width: 145px;
+}
+.decision label:has(:checked) {
+  background: #eaf4ff;
+  color: #0056ae;
+  outline: 2px solid #006bd6;
+}
+.decision input {
+  width: 18px;
+  height: 18px;
+  accent-color: #006bd6;
+}
+.paper {
+  border-top: 2px solid #006bd6;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.paper h3 {
+  font-size: 16px;
+  color: #0056ae;
+  margin-top: 16px;
+}
+.paper p {
+  white-space: pre-wrap;
+}
+.review {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
