@@ -1,0 +1,112 @@
+.table {
+  overflow: auto;
+  margin: 14px 0;
+}
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  text-align: right;
+  padding: 7px 13px;
+  white-space: nowrap;
+}
+.table th:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 135px;
+}
+.table thead {
+  background: #123b79;
+  color: white;
+}
+.table tbody tr:nth-child(even) {
+  background: #f1f6ff;
+}
+.dates,
+.picks,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  gap: 12px;
+}
+.dates input,
+.amount {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  background: white;
+  border: 1px solid #b8cbe2;
+  border-radius: 10px;
+  margin: 7px 0;
+  font-size: 16px;
+}
+.amount {
+  max-width: 290px;
+}
+.picks label,
+.metrics div {
+  padding: 14px;
+  border: 1px solid #d8e6fa;
+  border-radius: 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.picks label:has(:checked) {
+  background: #edf6ff;
+  border-color: #006bd6;
+}
+.picks input {
+  margin-right: 6px;
+  accent-color: #006bd6;
+}
+.picks label small {
+  display: block;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.metrics div {
+  cursor: default;
+}
+.metrics strong {
+  display: block;
+  color: #005ad9;
+  font-size: 24px;
+}
+.memo {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f2f7ff;
+  padding: 14px;
+  border-radius: 12px;
+}
+@media (max-width: 600px) {
+  .table th,
+  .table td {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metrics strong {
+    font-size: 19px;
+  }
+}
+.tabs button[aria-current='step']:enabled:hover {
+  background: #005bb7;
+  color: white;
+}
+.picks label input[type='checkbox'] {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+@media(min-width:1020px) {
+  .picks {grid-template-columns:repeat(5,minmax(0,1fr))}
+}

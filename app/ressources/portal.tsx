@@ -39,6 +39,7 @@ const format = (size: number) =>
     ? (size / 1e6).toFixed(1) + ' Mo'
     : Math.ceil(size / 1000) + ' Ko';
 const labels: Record<string, string> = {
+  'eco-02': '02 · Les chiffres derrière la performance',
   'eco-01': '01 · Le règlement sous drapeau rouge',
   'lescar-2029': '02 · Orientations stratégiques · Lescar 2029',
   'ordre-du-jour': '03 · L’ordre du jour',
@@ -1009,7 +1010,9 @@ export default function Portal({
                               ))}
                           </div>
                           {c.paths.includes(ecoPath) &&
-                            draft.workshops.includes(ecoPath) && (
+                            c.paths.some((path) =>
+                              draft.workshops.includes(path),
+                            ) && (
                               <label>
                                 <input
                                   type="checkbox"
@@ -1022,7 +1025,7 @@ export default function Portal({
                                   }
                                 />{' '}
                                 Proposer les références du Code du travail dans
-                                ÉCO 01
+                                les ateliers ÉCO
                               </label>
                             )}
                         </>

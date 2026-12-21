@@ -26,7 +26,7 @@ export const courses: {
     code: 'ÉCO',
     name: 'Missions économiques et sociales du CSE',
     color: '#005ad9',
-    paths: [ecoPath],
+    paths: [ecoPath, '/ateliers/eco-02'],
   },
   {
     code: 'HSAS',
