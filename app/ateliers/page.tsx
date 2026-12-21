@@ -25,12 +25,11 @@ const workshops = [
   },
   {
     number: '03',
-    type: 'Escape game interactif',
-    title: 'RPS',
-    description:
-      'Explorez les risques psychosociaux à travers un escape game interactif à utiliser pendant vos formations.',
-    meta: 'Parcours Genially · En équipe',
-    href: '/ateliers/rps',
+    type: 'Étude de cas',
+    title: 'L’ordre du jour',
+    description: 'Des consultations qui n’arrivent jamais. Analysez les réunions de 2026 et rédigez l’ordre du jour du 15 décembre.',
+    meta: '1 h · 3 à 4 élus · PDF',
+    href: '/ateliers/ordre-du-jour',
     accent: 'warm',
   },
   {
