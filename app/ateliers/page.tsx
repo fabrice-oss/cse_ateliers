@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import Carousel from './carousel';
 
 const workshops = [
+  {number:'01',title:'Le règlement sous drapeau rouge',description:'Chez Alpine Racing Technologies, préparez la réunion du CSE et défendez votre position sur la prime de déplacement.',meta:'30 min · 3 à 4 élus · PDF',href:'/ateliers/eco-01',accent:'blue'},
   {
     number: '01',
     type: 'Étude de cas',
@@ -221,7 +222,7 @@ export default async function Catalogue() {
   );
   if (!session) redirect('/acces-ateliers');
   return (
-    <Carousel
+    <Carousel admin={!('id' in session)}
       items={workshops.filter(
         (w) =>
           availableWorkshops.has(w.href) && session.workshops.includes(w.href),

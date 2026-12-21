@@ -26,7 +26,11 @@ import {
   type Session,
   type State,
 } from '../../lib/portal/model';
-import { availableWorkshops } from '../../lib/workshop-access';
+import {
+  availableWorkshops,
+  courses,
+  ecoPath,
+} from '../../lib/workshop-access';
 import './portal.css';
 const api = '/api/portail';
 const link = (id: string) => api + '?file=' + id;
@@ -35,6 +39,7 @@ const format = (size: number) =>
     ? (size / 1e6).toFixed(1) + ' Mo'
     : Math.ceil(size / 1000) + ' Ko';
 const labels: Record<string, string> = {
+  'eco-01': '01 · Le règlement sous drapeau rouge',
   'lescar-2029': '02 · Orientations stratégiques · Lescar 2029',
   'ordre-du-jour': '03 · L’ordre du jour',
   reclassement: '01 · Reclassement ou licenciement ?',
@@ -940,25 +945,91 @@ export default function Portal({
                   visibles en aperçu)
                 </label>
                 <h2>Ateliers de la session</h2>
-                <div className="fields">
-                  {Array.from(availableWorkshops)
-                    .sort((a, b) => title(a).localeCompare(title(b)))
-                    .map((w) => (
-                      <label key={w}>
-                        <input
-                          type="checkbox"
-                          checked={draft.workshops.includes(w)}
-                          onChange={() =>
-                            edit({
-                              ...draft,
-                              workshops: toggle(draft.workshops, w),
-                            })
-                          }
-                        />
-                        {title(w)}
-                      </label>
-                    ))}
-                </div>
+                {courses.map((c) => {
+                  const all =
+                    c.paths.length > 0 &&
+                    c.paths.every((w) => draft.workshops.includes(w));
+                  return (
+                    <fieldset
+                      key={c.code}
+                      style={{
+                        border: '1px solid #dae2ee',
+                        borderRadius: 16,
+                        padding: 16,
+                        marginBottom: 12,
+                        minWidth: 0,
+                      }}
+                    >
+                      <legend style={{ color: c.color, fontWeight: 700 }}>
+                        {c.code} · {c.name}
+                      </legend>
+                      {!c.paths.length ? (
+                        <small>À venir</small>
+                      ) : (
+                        <>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={all}
+                              onChange={() =>
+                                edit({
+                                  ...draft,
+                                  workshops: all
+                                    ? draft.workshops.filter(
+                                        (w) => !c.paths.includes(w),
+                                      )
+                                    : [
+                                        ...new Set([
+                                          ...draft.workshops,
+                                          ...c.paths,
+                                        ]),
+                                      ],
+                                })
+                              }
+                            />{' '}
+                            Toute la formation
+                          </label>
+                          <div className="fields">
+                            {[...c.paths]
+                              .sort((a, b) => title(a).localeCompare(title(b)))
+                              .map((w) => (
+                                <label key={w}>
+                                  <input
+                                    type="checkbox"
+                                    checked={draft.workshops.includes(w)}
+                                    onChange={() =>
+                                      edit({
+                                        ...draft,
+                                        workshops: toggle(draft.workshops, w),
+                                      })
+                                    }
+                                  />
+                                  {title(w)}
+                                </label>
+                              ))}
+                          </div>
+                          {c.paths.includes(ecoPath) &&
+                            draft.workshops.includes(ecoPath) && (
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={!!draft.guidedEco}
+                                  onChange={(e) =>
+                                    edit({
+                                      ...draft,
+                                      guidedEco: e.target.checked,
+                                    })
+                                  }
+                                />{' '}
+                                Proposer les références du Code du travail dans
+                                ÉCO 01
+                              </label>
+                            )}
+                        </>
+                      )}
+                    </fieldset>
+                  );
+                })}
                 <p>
                   {draft.id
                     ? 'Gérez les fichiers depuis le bouton Documents de la session.'

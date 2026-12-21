@@ -27,6 +27,7 @@ export type Session = {
   downloads: boolean;
   grants: string[];
   workshops: string[];
+  guidedEco?: boolean;
   galleryOrder?: string[];
   code: string;
   workshopCode?: string;

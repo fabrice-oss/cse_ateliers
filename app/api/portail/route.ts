@@ -309,6 +309,7 @@ export async function POST(req: NextRequest) {
         open: !!d.open,
         downloads: !!d.downloads,
         grants: [],
+        guidedEco: d.guidedEco === true,
         workshops: [...availableWorkshops].filter((w) =>
           d.workshops.includes(w),
         ),
