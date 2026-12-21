@@ -636,3 +636,60 @@ body .panneau h1 {
     justify-content: space-evenly;
   }
 }
+
+body main.clair#top {
+  max-width: 940px;
+  margin: 0 auto;
+  min-height: calc(100svh - 180px);
+  align-content: center;
+  padding: 28px 20px 56px;
+  gap: 22px;
+}
+.clair .welcomeSession {
+  grid-column: 1/-1;
+  text-align: center;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.welcomeSession p {color:#646974;font-size:16px;margin-bottom:6px}
+.welcomeSession strong {font-size:clamp(25px,3vw,38px);letter-spacing:-.04em;line-height:1.14}
+.clair .panneau {
+  min-height: 0;
+  width: 100%;
+  max-width: 440px;
+  justify-self: center;
+  padding: 32px 14px 26px;
+  border-radius: 24px;
+}
+.clair .panneau h1 {font-size:clamp(24px,2.4vw,32px)}
+.clair .panneau p {font-size:16px;margin:10px 0 16px}
+.clair .panneau span {font-size:14px;padding:10px 17px}
+.clair .objet {width:154px;margin:25px auto 0}
+.tatwinBar .sessionName {
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  width:38%;
+  text-align:center;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+  font-size:16px;
+  font-weight:600;
+}
+body:has(main.clair) .sessionName {display:none}
+@media(prefers-reduced-motion:no-preference){
+  .welcomeSession {animation:sessionArrival .38s ease-out}
+  @keyframes sessionArrival {from {opacity:0;transform:translateY(6px)}}
+}
+@media(max-width:820px){
+  .tatwinBar:has(.sessionName) {flex-wrap:wrap}
+  .tatwinBar .sessionName {position:static;transform:none;order:3;width:100%;font-size:14px}
+}
+@media(max-width:760px){
+  body main.clair#top {padding:20px 16px 32px;gap:14px}
+  .clair .panneau {padding:20px 10px 16px}
+  .clair .panneau p {font-size:14px;margin:6px 0 10px}
+  .clair .objet {width:98px;margin:14px auto 0}
+  .welcomeSession p {font-size:14px}
+}

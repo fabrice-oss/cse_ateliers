@@ -25,7 +25,7 @@ export function report(a: Answers, only = false) {
         .setFont('helvetica', 'bold')
         .setFontSize(12)
         .text(
-          'TATWIN    /    ÉCO 02     •     LES CHIFFRES DERRIÈRE LA PERFORMANCE     /     CAS FICTIF',
+          'ÉCO 02     •     LES CHIFFRES DERRIÈRE LA PERFORMANCE     /     CAS FICTIF',
           38,
           33,
         );

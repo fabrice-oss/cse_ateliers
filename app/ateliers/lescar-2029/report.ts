@@ -26,7 +26,7 @@ export function report(pages: Section[], onlyOpinion: boolean) {
         .text(
           formal
             ? 'COMITÉ SOCIAL ET ÉCONOMIQUE     /     PAU-LESCAR'
-            : 'TATWIN    /    ATELIER 02      •      ORIENTATIONS STRATÉGIQUES    /    LESCAR 2029',
+            : 'ATELIER 02      •      ORIENTATIONS STRATÉGIQUES    /    LESCAR 2029',
           38,
           33,
         );

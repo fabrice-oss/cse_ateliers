@@ -26,7 +26,7 @@ export function report(pages: Section[], onlyAgenda: boolean) {
         .text(
           formal
             ? 'COMITÉ SOCIAL ET ÉCONOMIQUE     /     ÉTABLISSEMENTS LAVILLAUROY'
-            : 'TATWIN    /    ATELIER 03      /      L’ORDRE DU JOUR',
+            : 'ATELIER 03      /      L’ORDRE DU JOUR',
           38,
           33,
         );

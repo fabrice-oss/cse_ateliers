@@ -25,7 +25,7 @@ export function report(a: Answers, only = false) {
         .setFont('helvetica', 'bold')
         .setFontSize(12)
         .text(
-          'TATWIN    /    ÉCO 03     •     LA COURSE CONTRE LA MONTRE     /     CAS FICTIF',
+          'ÉCO 03     •     LA COURSE CONTRE LA MONTRE     /     CAS FICTIF',
           38,
           33,
         );

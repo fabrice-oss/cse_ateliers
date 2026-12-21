@@ -1160,7 +1160,7 @@ export default function Portal({
                         ? {
                             id: 'calendar',
                             title: 'Mon calendrier CSE',
-                            label: 'Tatwin · Outil',
+                            label: 'Outil',
                             meta: 'Ouvrir ↗',
                             href: '/ressources/calendrier',
                           }
@@ -1177,7 +1177,7 @@ export default function Portal({
                               id: n.id,
                               title: visibleName(n),
                               filename: n.name,
-                              label: 'Tatwin · ' + n.name.split('.').pop(),
+                              label: n.name.split('.').pop()?.toUpperCase() || 'Document',
                               meta: format(n.size || 0) + (allowed ? ' ↓' : ''),
                               download: allowed ? link(n.id) : undefined,
                               open: allowed ? undefined : () => show(n),

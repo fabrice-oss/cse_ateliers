@@ -1,3 +1,4 @@
+import { sessionLabel } from '../lib/portal/session-label';
 import HomeLink from './home-link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
@@ -11,9 +12,12 @@ export default async function Mast() {
   return (
     <header className="tatwinBar">
       <a href="/" aria-label="Les outils CSE — Accueil">
-        <Image src="/tatwin.png" alt="Tatwin" width={48} height={48} priority />
+        <Image src="/tatwin.png" alt="" width={48} height={48} priority />
         <strong>Les outils CSE</strong>
       </a>
+      {user && user !== 'admin' && (
+        <span className="sessionName">{sessionLabel(user)}</span>
+      )}
       <div>
         <HomeLink />
         {(!user || user === 'admin') && (

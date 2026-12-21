@@ -25,7 +25,7 @@ export function report(a: Answers) {
         .setFont('helvetica', 'bold')
         .setFontSize(12)
         .text(
-          'TATWIN    /    ÉCO 01     •     LE RÈGLEMENT SOUS DRAPEAU ROUGE     /     CAS FICTIF',
+          'ÉCO 01     •     LE RÈGLEMENT SOUS DRAPEAU ROUGE     /     CAS FICTIF',
           38,
           33,
         );

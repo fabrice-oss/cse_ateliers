@@ -1,3 +1,4 @@
+import { sessionLabel } from '../lib/portal/session-label';
 import Access from './access';
 import { cookies } from 'next/headers';
 import { read } from '../lib/portal/store';
@@ -12,6 +13,12 @@ export default async function Home() {
 
   return (
     <main className="clair" id="top">
+      {user !== 'admin' && (
+        <section className="welcomeSession">
+          <p>Bienvenue dans votre espace de formation</p>
+          <strong>{sessionLabel(user)}</strong>
+        </section>
+      )}
       {resources && (
         <a
           href="/ressources"

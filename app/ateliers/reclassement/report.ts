@@ -51,7 +51,7 @@ export function report(
         .text(
           formal
             ? 'COMITÉ SOCIAL ET ÉCONOMIQUE     /     PAU-LESCAR'
-            : 'TATWIN    /    ATELIER 01      •      RECLASSEMENT OU LICENCIEMENT ?',
+            : 'ATELIER 01      •      RECLASSEMENT OU LICENCIEMENT ?',
           38,
           33,
         );
