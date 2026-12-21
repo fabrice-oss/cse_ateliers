@@ -4,6 +4,7 @@ import {
   maxFileSize,
   allowedDocument,
 } from '../../lib/portal/upload';
+import { droppedFiles, type DroppedFile } from './drop';
 import Gallery from '../gallery';
 import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
@@ -388,10 +389,21 @@ export default function Portal({
     edit(null);
     msg('');
   }
-  function upload(files: File[], id = '', parent = folder) {
+  const [dragging, setDragging] = useState(false);
+  function upload(
+    files: File[] | Promise<DroppedFile[]>,
+    id = '',
+    parent = folder,
+  ) {
     void run(async () => {
+      const entries = Array.isArray(files)
+        ? files.map((file) => ({
+            file,
+            path: file.webkitRelativePath || file.name,
+          }))
+        : await files;
       let rev = data!.rev;
-      for (const file of files) {
+      for (const { file, path } of entries) {
         if (!file.size) throw Error(file.name + ' est vide.');
         if (file.size > maxFileSize)
           throw Error(file.name + ' dépasse la limite de 50 Mo par fichier.');
@@ -403,7 +415,7 @@ export default function Portal({
           parent,
           id,
           rev: String(rev),
-          path: file.webkitRelativePath || file.name,
+          path,
         };
         const upload = file.size > chunkSize ? crypto.randomUUID() : '';
         const size = String(file.size);
@@ -1128,6 +1140,35 @@ export default function Portal({
                       Télécharger le dossier ↓
                     </button>
                   )}
+                </div>
+                <div
+                  className={'dropZone' + (dragging ? ' hovering' : '')}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    const canDrop =
+                      !busy && e.dataTransfer.types.includes('Files');
+                    e.dataTransfer.dropEffect = canDrop ? 'copy' : 'none';
+                    setDragging(canDrop);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    if (busy || !e.dataTransfer.types.includes('Files')) return;
+                    search('');
+                    upload(droppedFiles(e.dataTransfer));
+                  }}
+                >
+                  <strong>
+                    {dragging
+                      ? 'Relâchez pour importer'
+                      : 'Glissez ici vos fichiers ou dossiers'}
+                  </strong>
+                  <span>
+                    Destination ·{' '}
+                    {full(nodes, folder) || company || 'Bibliothèque commune'} ·
+                    50 Mo maximum par fichier
+                  </span>
                 </div>
                 {!listed.length && (
                   <p>

@@ -297,3 +297,18 @@
 .portal .periodBox nav{gap:6px;margin-top:10px}
 .portal .periodBox button{padding:8px 12px;border-radius:20px}
 .portal .periodBox strong{margin-left:auto;font-size:14px;color:#90ffcf}
+.portal .dropZone {
+  display:grid;
+  gap:5px;
+  margin:16px 0;
+  padding:24px 12px;
+  border:2px dashed #90b9e4;
+  border-radius:18px;
+  background:#f2f8ff;
+  color:#0058ad;
+  text-align:center;
+  transition:background .15s,border-color .15s;
+}
+.portal .dropZone > * {pointer-events:none}
+.portal .dropZone span {font-size:13px;color:#485d76}
+.portal .dropZone.hovering {background:#d8ecff;border-color:#006bd6}
