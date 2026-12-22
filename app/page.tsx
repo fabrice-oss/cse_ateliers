@@ -12,7 +12,7 @@ export default async function Home() {
   const workshops = user === 'admin' || active(user, undefined, true);
 
   return (
-    <main className="clair" id="top">
+    <main className={user === 'admin' ? 'clair adminHome' : 'clair'} id="top">
       {user !== 'admin' && (
         <section className="welcomeSession">
           <p>Bienvenue dans votre espace de formation</p>
@@ -67,6 +67,24 @@ export default async function Home() {
                 ))}
               </svg>
             </i>
+          </div>
+        </a>
+      )}
+      {user === 'admin' && (
+        <a href="/formateur" className="panneau">
+          <h1>Espace administrateur</h1>
+          <p>Vos sessions, documents et accès.</p>
+          <span>Gérer les sessions</span>
+          <div className="objet adminIcon" aria-hidden>
+            <svg viewBox="0 0 160 126" fill="none">
+              <rect x="24" y="10" width="112" height="102" rx="24" fill="#098476" transform="rotate(-7 80 61)" />
+              <rect x="25" y="12" width="114" height="102" rx="24" fill="url(#adminTint)" />
+              <defs><linearGradient id="adminTint" x2="0.4" y2="1"><stop stopColor="#63e6c6"/><stop offset="1" stopColor="#008a81"/></linearGradient></defs>
+              <g stroke="white" strokeWidth="5" strokeLinecap="round">
+                <path d="M51 42h62M51 63h62M51 84h62"/>
+                <g fill="#15aa98"><circle cx="71" cy="42" r="7"/><circle cx="96" cy="63" r="7"/><circle cx="65" cy="84" r="7"/></g>
+              </g>
+            </svg>
           </div>
         </a>
       )}
