@@ -1,0 +1,28 @@
+/* Keep the player sized so it can initialise before the route change. */
+.preparing {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+}
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.help button {
+  font: inherit;
+  font-weight: 600;
+  color: #0062c5;
+  background: transparent;
+  border: none;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+.help button:hover { text-decoration: underline; }
