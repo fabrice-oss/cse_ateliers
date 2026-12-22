@@ -1071,6 +1071,19 @@ function CauseGraphEditor({
     setEdges([...other, flowEdge(from, to, old?.id ?? 'edge-' + makeId())]);
   }
   useEffect(() => () => clearTimeout(timer.current), []);
+  const review = useRef<HTMLDialogElement>(null);
+  function deleteFact(id: string) {
+    remember();
+    clear();
+    setEdges(edges.filter(e => e.source !== id && e.target !== id));
+    if (id === DAMAGE_ID) {
+      onUltimate('');
+    } else {
+      setFacts(facts.filter(f => f.id !== id).map(f =>
+        f.parentId === id ? {...f, parentId: DAMAGE_ID} : f
+      ));
+    }
+  }
   function remove() {
     if (!selectedEdgeId) return;
     remember();
@@ -1133,7 +1146,9 @@ function CauseGraphEditor({
         <h3 id={isFullscreen ? 'cause-fullscreen-title' : undefined}>Arbre des causes</h3>
         <div className="cause-flow-actions">
           {selectedEdgeId && <button type="button" className="remove-link" onClick={remove}>Supprimer la liaison</button>}
+          {source && <button type="button" className="remove-link" onClick={() => deleteFact(source)}>Supprimer le fait</button>}
           <button className="new-fact" onClick={()=>begin('new')}>+ Ajouter un fait</button>
+          <button disabled={!suggestions.length} onClick={() => review.current?.showModal()}>À vérifier ({suggestions.length})</button>
           <button disabled={!past.length} onClick={() => restore()}>
             ↶ Annuler
           </button>
@@ -1155,22 +1170,15 @@ function CauseGraphEditor({
           </button>
         </div>
       </div>
-      <div className="tree-tip" role="status">
-        {selectedEdgeId ? (
-          'Liaison sélectionnée. Faites glisser une extrémité pour la déplacer.'
-        ) : source ? (
-          <>
-            <strong>Choisissez maintenant la conséquence.</strong>
-            <button onClick={clear}>Annuler la liaison</button>
-          </>
-        ) : (
-          notice || 'Cliquez sur une cause puis sur sa conséquence. Double-cliquez sur un fait pour le modifier.'
-        )}
-      </div>
-      {suggestions.length>0 && <div className="tree-suggestions">
-        <strong>À vérifier</strong>
-        {suggestions.map(text=><button key={text} title={text} onClick={()=>begin('new',text)}>+ {text}</button>)}
-      </div>}
+      {notice && <div className="tree-tip" role="status">{notice}</div>}
+      <dialog ref={review} className="tree-review" aria-label="À vérifier">
+        <h3>À vérifier</h3>
+        {suggestions.map(text => <button key={text} onClick={() => {
+          review.current?.close();
+          begin('new', text);
+        }}>+ {text}</button>)}
+        <button onClick={() => review.current?.close()}>Fermer</button>
+      </dialog>
       <div className="cause-flow-canvas" data-testid="cause-flow-canvas">
 
         <ReactFlow<CauseFlowNode, Edge>
@@ -1193,11 +1201,11 @@ function CauseGraphEditor({
           onNodeClick={(event, n) => {
             if (event.detail > 1) return;
             clear();
-            if (source && source !== n.id) {
+            if (source && source !== DAMAGE_ID && source !== n.id) {
               timer.current = setTimeout(() => connect(source, n.id), 260);
-            } else if (!source && n.id !== DAMAGE_ID) pick(n.id);
-            else if (n.id === DAMAGE_ID)
-              say('Le fait ultime termine une branche. Sélectionnez d’abord une cause.');
+            } else if (source !== n.id && (n.id !== DAMAGE_ID || ultimateLabel.trim())) {
+              pick(n.id);
+            }
           }}
           onNodeDoubleClick={(_, n) => {
             clearTimeout(timer.current);
@@ -1265,8 +1273,7 @@ function CauseGraphEditor({
             </label>
           </>}
           {oldFact && <button type="button" className="remove-fact" onClick={()=>{
-            remember();
-            setFacts(facts.filter(f=>f.id!==editing).map(f=>f.parentId===editing?{...f,parentId:DAMAGE_ID}:f));
+            deleteFact(oldFact.id);
             modal.current?.close();
           }}>Retirer</button>}
           <button type="button" onClick={() => modal.current?.close()}>Annuler</button>

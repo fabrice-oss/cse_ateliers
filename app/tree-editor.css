@@ -323,3 +323,36 @@ dialog.tree-modify button { margin: 2px; }
 
 dialog.tree-modify form { display: block; gap: 0; }
 dialog.tree-modify form label { margin: 0; }
+
+.tree-work .cause-flow-heading {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.tree-work .cause-flow-actions {
+  width: 100%;
+  justify-content: flex-start;
+}
+.tree-review {
+  margin: auto;
+  width: min(460px, 92vw);
+  max-height: 80dvh;
+  padding: 20px;
+  border: none;
+  border-radius: 20px;
+}
+.tree-review::backdrop { background: #0d1b3366; }
+.tree-review h3 { margin: 0 0 12px; }
+.tree-review button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 12px;
+  text-align: left;
+  background: #f3f6fa;
+  color: #075dae;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.tree-review button:last-child { text-align: center; background: #1d1d1f; color: white; }
