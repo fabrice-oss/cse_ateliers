@@ -2,19 +2,22 @@
 
 import { useState } from 'react';
 import InvestigationWorkshop from '../../investigation-workshop';
-import styles from './entree.module.css';
+import Parcours from '../accident-travail/parcours';
 
 export default function InvestigationEntry() {
   const [started, setStarted] = useState(false);
   if (started) return <InvestigationWorkshop />;
 
   return (
-    <main className="investigation-page">
-      <header className="investigation-top">
-        <h1><span>Atelier 08</span> Accident de travail · Enquête</h1>
-        <a href="/ateliers/accident-travail">← Retour</a>
-      </header>
-      <section className={styles.intro} aria-label="Vidéo de l’enquête">
+    <Parcours
+      title="Enquête"
+      description="Regardez la vidéo de Camille, puis menez votre enquête en huit étapes."
+      action={
+        <button type="button" onClick={() => { setStarted(true); window.scrollTo(0, 0); }}>
+          Commencer l’enquête →
+        </button>
+      }
+    >
         <iframe
           src="https://www.youtube-nocookie.com/embed/qzJoEvX6fI8"
           title="Un peu de stress, ça ne fait pas de mail — Camille"
@@ -22,10 +25,6 @@ export default function InvestigationEntry() {
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />
-        <button type="button" onClick={() => { setStarted(true); window.scrollTo(0, 0); }}>
-          Commencer l’enquête →
-        </button>
-      </section>
-    </main>
+    </Parcours>
   );
 }
