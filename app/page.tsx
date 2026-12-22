@@ -89,6 +89,37 @@ export default async function Home() {
           </div>
         </Link>
       )}
+      {user === 'admin' && (
+        <a
+          href="/studio"
+          className="panneau studioCard"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <h1>TATWIN Studio</h1>
+          <p>Créez et montez vos propres animations pédagogiques CSE-SSCT.</p>
+          <span>Ouvrir le studio <b aria-hidden="true">↗</b></span>
+          <div className="objet studioIcon" aria-hidden="true">
+            <svg viewBox="0 0 160 126" fill="none">
+              <defs>
+                <linearGradient id="studioTint" x2=".4" y2="1">
+                  <stop stopColor="#ff996d" />
+                  <stop offset="1" stopColor="#ed385f" />
+                </linearGradient>
+              </defs>
+              <rect x="23" y="38" width="114" height="80" rx="16" fill="#bb2753" />
+              <rect x="23" y="34" width="114" height="80" rx="16" fill="url(#studioTint)" />
+              <path d="M23 39q0-5 5-5h104q5 0 5 5v14H23Z" fill="#28324b" />
+              <path d="M39 34h13l12 19H51Zm33 0h13l12 19H84Zm33 0h13l12 19h-13Z" fill="white" />
+              <g className="studioClap">
+                <rect x="23" y="14" width="114" height="18" rx="5" fill="#28324b" />
+                <path d="M39 32h13l12-18H51Zm33 0h13l12-18H84Zm33 0h13l12-18h-13Z" fill="white" />
+              </g>
+              <path d="M70 68q0-5 5-2l23 14q5 3 0 6L75 100q-5 3-5-2Z" fill="white" />
+            </svg>
+          </div>
+        </a>
+      )}
     </main>
   );
 }
