@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { sessionLabel } from '../lib/portal/session-label';
 import Access from './access';
 import { cookies } from 'next/headers';
@@ -20,7 +21,7 @@ export default async function Home() {
         </section>
       )}
       {resources && (
-        <a
+        <Link
           href="/ressources"
           className="panneau"
           style={!resources || !workshops ? { gridColumn: '1/-1' } : undefined}
@@ -34,10 +35,10 @@ export default async function Home() {
             <i />
             <b />
           </div>
-        </a>
+        </Link>
       )}
       {workshops && (
-        <a
+        <Link
           href="/ateliers"
           className="panneau"
           style={!resources || !workshops ? { gridColumn: '1/-1' } : undefined}
@@ -68,10 +69,10 @@ export default async function Home() {
               </svg>
             </i>
           </div>
-        </a>
+        </Link>
       )}
       {user === 'admin' && (
-        <a href="/formateur" className="panneau">
+        <Link href="/formateur" className="panneau">
           <h1>Espace administrateur</h1>
           <p>Vos sessions, documents et accès.</p>
           <span>Gérer les sessions</span>
@@ -86,7 +87,7 @@ export default async function Home() {
               </g>
             </svg>
           </div>
-        </a>
+        </Link>
       )}
     </main>
   );

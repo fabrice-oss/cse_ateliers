@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { sessionLabel } from '../lib/portal/session-label';
 import HomeLink from './home-link';
 import Image from 'next/image';
@@ -11,16 +12,16 @@ export default async function Mast() {
   const user = token ? auth(await read(), token, 'either') : null;
   return (
     <header className="tatwinBar">
-      <a href="/" aria-label="Les outils CSE — Accueil">
+      <Link href="/" aria-label="Les outils CSE — Accueil">
         <Image src="/tatwin.png" alt="" width={48} height={48} priority />
         <strong>Les outils CSE</strong>
-      </a>
+      </Link>
       {user && user !== 'admin' && (
         <span className="sessionName">{sessionLabel(user)}</span>
       )}
       <div>
         <HomeLink />
-        {!user && <a href="/formateur">Administrateur</a>}
+        {!user && <Link href="/formateur">Administrateur</Link>}
         {user && <Logout />}
       </div>
     </header>

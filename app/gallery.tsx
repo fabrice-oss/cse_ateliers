@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import Artwork from './artwork';
 type Cover = {
   id: string;
@@ -82,13 +83,12 @@ export default function Gallery({
               <small>{item.meta}</small>
             </>
           );
-          return !d && (item.href || (!item.open && item.download)) ? (
-            <a
-              key={item.id}
-              {...props}
-              href={item.href || item.download}
-              download={!item.href}
-            >
+          return !d && item.href ? (
+            <Link key={item.id} {...props} href={item.href}>
+              {content}
+            </Link>
+          ) : !d && !item.open && item.download ? (
+            <a key={item.id} {...props} href={item.download} download>
               {content}
             </a>
           ) : (
@@ -114,7 +114,7 @@ export default function Gallery({
           </button>
         )}
         {direct ? null : active.href ? (
-          <a href={active.href}>{active.action}</a>
+          <Link href={active.href}>{active.action}</Link>
         ) : active.open ? (
           <button className="go" onClick={active.open}>
             {active.action}
