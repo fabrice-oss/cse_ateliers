@@ -1145,8 +1145,10 @@ function CauseGraphEditor({
       <div className="cause-flow-heading">
         <h3 id={isFullscreen ? 'cause-fullscreen-title' : undefined}>Arbre des causes</h3>
         <div className="cause-flow-actions">
-          {selectedEdgeId && <button type="button" className="remove-link" onClick={remove}>Supprimer la liaison</button>}
-          {source && <button type="button" className="remove-link" onClick={() => deleteFact(source)}>Supprimer le fait</button>}
+          <div className="tree-delete-slot">
+            <button type="button" className="remove-link" disabled={!selectedEdgeId} onClick={remove}>Supprimer la liaison</button>
+            <button type="button" className="remove-link" disabled={!source} onClick={() => source && deleteFact(source)}>Supprimer le fait</button>
+          </div>
           <button className="new-fact" onClick={()=>begin('new')}>+ Ajouter un fait</button>
           <button disabled={!suggestions.length} onClick={() => review.current?.showModal()}>À vérifier ({suggestions.length})</button>
           <button disabled={!past.length} onClick={() => restore()}>
