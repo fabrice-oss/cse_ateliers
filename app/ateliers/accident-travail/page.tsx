@@ -1,11 +1,44 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Accident de travail — Les ateliers du CSE', description: 'Comprendre l’arbre des causes puis conduire une enquête en huit étapes.' };
+import s from './accident.module.css';
+
+export const metadata: Metadata = {
+  title: 'Accident de travail — Les outils CSE',
+  description: 'Comprendre l’arbre des causes puis conduire une enquête en huit étapes.',
+};
+
+const parcours = [
+  {
+    href: '/ateliers/accident-travail/arbre-des-causes',
+    title: 'Arbre des causes',
+    description: 'Découvrez comment relier les faits pour comprendre les causes d’un accident.',
+    action: 'Explorer la méthode',
+    icon: <><rect x="3" y="5" width="11" height="9" rx="3" /><rect x="3" y="30" width="11" height="9" rx="3" /><rect x="30" y="17.5" width="11" height="9" rx="3" /><path d="M14 9.5h4a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4h-4M22 22h8" /></>,
+  },
+  {
+    href: '/ateliers/enquete',
+    title: 'Enquête',
+    description: 'Suivez la vidéo, construisez votre arbre en huit étapes et exportez votre rapport PowerPoint.',
+    action: 'Commencer l’enquête',
+    icon: <><path d="M12 7H9a4 4 0 0 0-4 4v24a4 4 0 0 0 4 4h12M24 7h3a4 4 0 0 1 4 4v5M12 17h10M12 24h4" /><rect x="12" y="4" width="12" height="6" rx="2" /><circle cx="28" cy="28" r="8" /><path d="m34 34 7 7" /></>,
+  },
+];
+
 export default function AccidentWorkshop() {
-  return <main><header className="site-header"><Link className="brand" href="/"><span className="brand-mark">CSE</span><span>Les ateliers du CSE</span></Link><Link className="header-link" href="/">Tous les ateliers</Link></header>
-    <section className="home-hero compact-hero"><div><p className="eyebrow">Atelier 08 · Prévention</p><h1>Accident de travail</h1></div><p className="home-intro">Comprenez la méthode de l’arbre des causes, puis menez votre enquête à partir des faits.</p></section>
-    <section className="workshop-library" aria-label="Les deux parcours"><div className="workshop-cards two-cards">
-      <Link className="workshop-card blue" href="/ateliers/accident-travail/arbre-des-causes"><div className="workshop-card-top"><span className="workshop-number">01</span><span className="workshop-type">Comprendre la méthode</span></div><div className="workshop-card-body"><h2>Arbre des causes</h2><p>Découvrez la méthode grâce au parcours interactif avant de construire votre propre arbre.</p></div><div className="workshop-card-footer"><span>Explorer la méthode · Genially</span><strong aria-hidden="true">→</strong></div></Link>
-      <Link className="workshop-card investigation" href="/ateliers/enquete"><div className="workshop-card-top"><span className="workshop-number">02</span><span className="workshop-type">Mettre en pratique</span></div><div className="workshop-card-body"><h2>Enquête</h2><p>Recueillez les faits, analysez les circonstances et construisez l’arbre des causes. La vidéo vous accompagne pendant les huit étapes.</p></div><div className="workshop-card-footer"><span>8 étapes · Vidéo · Rapport PowerPoint</span><strong aria-hidden="true">→</strong></div></Link>
-    </div></section><footer className="footer"><p>Rechercher les causes pour prévenir de nouveaux accidents.</p><Link href="/">Retour aux ateliers ↑</Link></footer></main>;
+  return (
+    <main className={s.page}>
+      <p className={s.label}>Atelier 08 · Prévention</p>
+      <h1>Accident de travail</h1>
+      <section className={s.cards} aria-label="Les deux parcours">
+        {parcours.map(({ href, title, description, action, icon }) => (
+          <Link key={href} href={href} className={s.card}>
+            <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+            <h2>{title}</h2>
+            <p>{description}</p>
+            <span>{action} <span aria-hidden="true">→</span></span>
+          </Link>
+        ))}
+      </section>
+    </main>
+  );
 }
