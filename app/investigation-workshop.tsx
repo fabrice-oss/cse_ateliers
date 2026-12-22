@@ -3,11 +3,12 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import './tree-confirm.css';
+import './tree-editor.css';
 import InvestigationVideo from './investigation-video';
 
 import { Children, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  addEdge,
+  type ReactFlowInstance,
   applyEdgeChanges,
   applyNodeChanges,
   Background,
@@ -16,8 +17,6 @@ import {
   MarkerType,
   Position,
   ReactFlow,
-  reconnectEdge,
-  type Connection,
   type Edge,
   type EdgeChange,
   type Node,
@@ -48,9 +47,10 @@ type Fact = {
   description: string;
   nature: CauseNature;
   parentId: string;
+  excerpt?: string;
 };
 
-type CauseNodeData = {
+type CauseNodeData = { change?: () => void;
   label: string;
   nature?: CauseNature;
   ultimate?: boolean;
@@ -218,13 +218,19 @@ const buildInitialGraph = (facts: Fact[], ultimateLabel: string) => {
     type: 'causeFact',
     position: { x: 960, y: Math.max(100, (Math.max(1, ...Array.from(levels.values(), (group) => group.length)) - 1) * 75) },
     data: { label: ultimateLabel.trim() || 'Fait ultime à préciser', ultimate: true },
-    draggable: false,
+    draggable: true,
     deletable: false,
   });
   return { nodes };
 };
 
-export default function InvestigationWorkshop() {
+function normalizeFact(text: string) {
+  return text.trim().replace(/[.!?…]+$/u, '').replace(/\s+/g, ' ').toLocaleLowerCase('fr');
+}
+
+export default function InvestigationWorkshop({preview=false}: {preview?: boolean}) {
+  const storage = preview ? 'demo-enquete-08' : STORAGE_KEY;
+  const legacy = preview ? 'demo-enquete-legacy' : LEGACY_STORAGE_KEY;
   const [step, setStep] = useState(1);
   const [data, setData] = useState<InvestigationData>(initialData);
   const [witnesses, setWitnesses] = useState<Witness[]>([blankWitness()]);
@@ -241,7 +247,17 @@ export default function InvestigationWorkshop() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      const saved = localStorage.getItem(storage) || localStorage.getItem(legacy);
+      if (!saved && preview) {
+        setStep(8);
+        setData({...initialData, narrative:'Le raccord fuit. Le sol est mouillé. Camille glisse.', harmfulEvent:'Camille tombe au sol'});
+        setWitnesses([{...blankWitness(), statement:'Camille traverse le passage.'}]);
+        const demo: Fact[] = ['Le raccord fuit', 'Le sol est mouillé', 'Camille glisse'].map((description,i)=>({...blankFact(), id:'demo'+i, description, nature:i===2?'Humaine':'Technique'}));
+        setFacts(demo);
+        setGraphNodes(buildInitialGraph(demo, 'Camille tombe au sol').nodes.map((n,i)=>({...n, position:{x:i*365,y:100}})));
+        setGraphSeeded(true);
+        setGraphEdges(demo.map((f,i)=>flowEdge(f.id,demo[i+1]?.id??DAMAGE_ID,'demo-edge'+i)));
+      }
       if (saved) {
         const parsed = JSON.parse(saved) as {
           data?: Partial<InvestigationData> & { victimSchedule?: string };
@@ -278,21 +294,21 @@ export default function InvestigationWorkshop() {
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [storage, legacy, preview]);
 
   useEffect(() => {
     if (!hydrated) return;
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ data, witnesses, facts, graphNodes, graphEdges, step }));
-        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        localStorage.setItem(storage, JSON.stringify({ data, witnesses, facts, graphNodes, graphEdges, step }));
+        localStorage.removeItem(legacy);
         setSavedLabel('Enregistré sur cet appareil');
       } catch {
         setSavedLabel('Sauvegarde indisponible');
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [data, witnesses, facts, graphNodes, graphEdges, step, hydrated]);
+  }, [data, witnesses, facts, graphNodes, graphEdges, step, hydrated, storage, legacy]);
 
   const usableWitnesses = useMemo(() => witnesses.filter((item) => item.name.trim() || item.role.trim() || item.statement.trim()), [witnesses]);
   const usableFacts = useMemo(() => facts.filter((item) => item.description.trim()), [facts]);
@@ -326,12 +342,23 @@ export default function InvestigationWorkshop() {
   const toggleIn = (key: 'epis' | 'externalHelpKinds' | 'nuisanceKinds' | 'injuryTypes' | 'schedules', value: string) =>
     setData((current) => ({ ...current, [key]: current[key].includes(value) ? current[key].filter((item) => item !== value) : [...current[key], value] }));
   const updateWitness = (id: string, key: keyof Witness, value: string) => setWitnesses((current) => current.map((item) => item.id === id ? { ...item, [key]: value } : item));
-  const updateFact = <K extends keyof Fact>(id: string, key: K, value: Fact[K]) => setFacts((current) => current.map((item) => item.id === id ? { ...item, [key]: value } : item));
-  const removeFact = (id: string) => {
-    setFacts((current) => current.filter((item) => item.id !== id).map((item) => item.parentId === id ? { ...item, parentId: DAMAGE_ID } : item));
-    setGraphNodes((current) => current.filter((node) => node.id !== id));
-    setGraphEdges((current) => current.filter((edge) => edge.source !== id && edge.target !== id));
-  };
+  const suggestions = useMemo(()=>{
+    const known = new Set([data.harmfulEvent,...facts.flatMap(f=>[f.description,f.excerpt||''])].map(normalizeFact));
+    const result: string[] = [];
+    for (const text of [...witnesses.map(w=>w.statement), data.narrative]) {
+      for (const sentence of text.split(/(?:[.!?…]+(?:\s+|$)|[;\n]+)/u)) {
+        const key = normalizeFact(sentence);
+        if (!key || known.has(key)) continue;
+        known.add(key);
+        result.push(sentence.trim());
+      }
+    }
+    return result;
+  },[facts,witnesses,data.narrative,data.harmfulEvent]);
+  const excerpts = suggestions.length > 0 && <details className="fact-excerpts">
+    <summary>Extraits à vérifier dans l’arbre ({suggestions.length})</summary>
+    <ul>{suggestions.map(text=><li key={text}>{text}</li>)}</ul>
+  </details>;
 
   const addExtraTraining = () => {
     const name = extraTrainingName.trim();
@@ -361,8 +388,8 @@ export default function InvestigationWorkshop() {
     setGraphEdges([]);
     setGraphSeeded(true);
     goToStep(1);
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.removeItem(storage);
+    localStorage.removeItem(legacy);
   };
 
   const downloadPowerPoint = async () => {
@@ -772,44 +799,23 @@ export default function InvestigationWorkshop() {
 
         {step === 7 && <CardDeck key={step} step={step} go={goToStep}>
           <div className="investigation-panel">
+            <div className="panel-heading"><div><h3>Témoins</h3><p>Consignez des déclarations factuelles. Distinguez ce qui a été vu, entendu ou rapporté.</p></div><button type="button" onClick={() => setWitnesses((current) => [...current, blankWitness()])}>+ Ajouter un témoin</button></div>
+            <div className="witness-list">{witnesses.map((witness, index) => <div className="witness-card" key={witness.id}><span>0{index + 1}</span><label>Nom<input value={witness.name} onChange={(event) => updateWitness(witness.id, 'name', event.target.value)} /></label><label>Poste ou rôle<input value={witness.role} onChange={(event) => updateWitness(witness.id, 'role', event.target.value)} /></label><label className="wide">Déclaration<textarea rows={3} value={witness.statement} onChange={(event) => updateWitness(witness.id, 'statement', event.target.value)} /></label><button type="button" disabled={witnesses.length === 1} onClick={() => setWitnesses((current) => current.filter((item) => item.id !== witness.id))}>Retirer</button></div>)}</div>
+            {excerpts}
+          </div>
+
+          <div className="investigation-panel">
             <h3>Reconstitution</h3>
             <p className="panel-copy">« Il était distrait » est une opinion. « Il tenait le carton à deux mains » est un fait : observable, vérifiable, et discutable collectivement.</p>
             <label>Récit chronologique<textarea rows={9} value={data.narrative} onChange={(event) => updateData('narrative', event.target.value)} placeholder="De la situation normale jusqu’aux conséquences…" /></label>
             <label>Fait ultime<textarea rows={3} value={data.harmfulEvent} onChange={(event) => updateData('harmfulEvent', event.target.value)} placeholder="Dernier fait de l’enchaînement : contact, chute, exposition ou mouvement ayant produit le dommage…" /></label>
+            {excerpts}
           </div>
 
-          <div className="investigation-panel">
-            <div className="panel-heading"><div><h3>Témoins</h3><p>Consignez des déclarations factuelles. Distinguez ce qui a été vu, entendu ou rapporté.</p></div><button type="button" onClick={() => setWitnesses((current) => [...current, blankWitness()])}>+ Ajouter un témoin</button></div>
-            <div className="witness-list">{witnesses.map((witness, index) => <div className="witness-card" key={witness.id}><span>0{index + 1}</span><label>Nom<input value={witness.name} onChange={(event) => updateWitness(witness.id, 'name', event.target.value)} /></label><label>Poste ou rôle<input value={witness.role} onChange={(event) => updateWitness(witness.id, 'role', event.target.value)} /></label><label className="wide">Déclaration<textarea rows={3} value={witness.statement} onChange={(event) => updateWitness(witness.id, 'statement', event.target.value)} /></label><button type="button" disabled={witnesses.length === 1} onClick={() => setWitnesses((current) => current.filter((item) => item.id !== witness.id))}>Retirer</button></div>)}</div>
-          </div>
-
-          <div className="investigation-panel">
-            <h3>Liste des faits établis</h3>
-            <table className="enquete-facts" aria-label="Liste des faits établis">
-              <thead><tr><th>N°</th><th>Description factuelle</th><th>Nature</th><th aria-label="Actions" /></tr></thead>
-              <tbody>{facts.map((fact, index) => (
-                <tr key={fact.id}>
-                  <th scope="row">Fait {index + 1}</th>
-                  <td><textarea id={`description-${fact.id}`} rows={2} aria-label={`Description factuelle du fait ${index + 1}`}
-                    value={fact.description} onChange={event => updateFact(fact.id, 'description', event.target.value)} /></td>
-                  <td><select aria-label={`Nature du fait ${index + 1}`} value={fact.nature}
-                    onChange={event => updateFact(fact.id, 'nature', event.target.value as CauseNature)}>
-                    <option>Humaine</option><option>Organisationnelle</option><option>Technique</option>
-                  </select></td>
-                  <td><button type="button" disabled={facts.length === 1} aria-label={`Retirer le fait ${index + 1}`} onClick={() => removeFact(fact.id)}>Retirer</button></td>
-                </tr>
-              ))}</tbody>
-            </table>
-            <button type="button" className="button add-enquete-fact" onClick={() => {
-              const fact = blankFact();
-              setFacts(current => [...current, fact]);
-              requestAnimationFrame(() => document.getElementById(`description-${fact.id}`)?.focus());
-            }}>+ Ajouter un fait</button>
-          </div>
         </CardDeck>}
 
         {step === 8 && <div className="investigation-stage">
-          <CauseGraphEditor onFinish={() => confirmation.current?.showModal()} exporting={isExporting} nodes={graphNodes} edges={graphEdges} setNodes={setGraphNodes} setEdges={setGraphEdges} facts={usableFacts} ultimateLabel={data.harmfulEvent} />
+          <CauseGraphEditor setFacts={setFacts} suggestions={suggestions} onUltimate={value=>updateData('harmfulEvent',value)} onFinish={() => confirmation.current?.showModal()} exporting={isExporting} nodes={graphNodes} edges={graphEdges} setNodes={setGraphNodes} setEdges={setGraphEdges} facts={usableFacts} ultimateLabel={data.harmfulEvent} />
           <dialog className="tree-confirm" ref={confirmation} aria-labelledby="tree-confirm-title" aria-describedby="tree-confirm-description">
             <button type="button" className="tree-dismiss" aria-label="Fermer la fenêtre" onClick={() => confirmation.current?.close()}>×</button>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
@@ -894,28 +900,66 @@ function CheckGrid({ options, selected, onToggle, wide }: { options: string[]; s
 }
 
 function CauseFactNode({ id, data, selected }: NodeProps<CauseFlowNode>) {
-  const className = [
-    'cause-flow-node',
-    data.ultimate ? 'ultimate' : '',
-    selected ? 'selected' : '',
-  ].filter(Boolean).join(' ');
+  const className = ['cause-flow-node', data.ultimate ? 'ultimate' : '', selected ? 'selected' : '']
+    .filter(Boolean)
+    .join(' ');
 
-  return <div className={className} data-testid={`cause-node-${id}`}>
-    <Handle type="target" position={Position.Left} id="target" className="cause-flow-handle target" title="Relier une cause à ce fait" />
-    <small>{data.ultimate ? 'Fait ultime' : data.nature}</small>
-    <strong>{data.label}</strong>
-    {!data.ultimate && <Handle type="source" position={Position.Right} id="source" className="cause-flow-handle source" title="Créer ou déplacer une liaison" />}
-  </div>;
+  return (
+    <div className={className} data-testid={`cause-node-${id}`}>
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="target"
+        className="cause-flow-handle target"
+        title="Relier une cause à ce fait"
+      />
+      <small>{data.ultimate ? 'Fait ultime' : data.nature}</small>
+      <strong>{data.label}</strong>
+      <button
+        className="nodrag tree-edit"
+        aria-label="Modifier le fait"
+        onDoubleClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          data.change?.();
+        }}
+      >
+        ✎
+      </button>
+      {!data.ultimate && (
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="source"
+          className="cause-flow-handle source"
+          title="Créer ou déplacer une liaison"
+        />
+      )}
+    </div>
+  );
 }
 
 const causeNodeTypes = { causeFact: CauseFactNode };
 
-function CauseGraphEditor({ onFinish, exporting, nodes, edges, setNodes, setEdges, facts, ultimateLabel }: {
+function CauseGraphEditor({
+  onUltimate, setFacts, suggestions,
+  onFinish,
+  exporting,
+  nodes,
+  edges,
+  setNodes,
+  setEdges,
+  facts,
+  ultimateLabel,
+}: {
   nodes: CauseFlowNode[];
   edges: Edge[];
   setNodes: Dispatch<SetStateAction<CauseFlowNode[]>>;
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   facts: Fact[];
+  onUltimate: (value: string) => void;
+  setFacts: (facts: Fact[]) => void;
+  suggestions: string[];
   onFinish: () => void;
   exporting: boolean;
   ultimateLabel: string;
@@ -937,7 +981,9 @@ function CauseGraphEditor({ onFinish, exporting, nodes, edges, setNodes, setEdge
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog?.show();
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog:modal')) closeFullscreen(); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog:modal')) closeFullscreen();
+    };
     window.addEventListener('keydown', escape);
     setIsDialogReady(true);
     return () => {
@@ -947,124 +993,297 @@ function CauseGraphEditor({ onFinish, exporting, nodes, edges, setNodes, setEdge
     };
   }, [isFullscreen]);
 
-  const onNodesChange = useCallback((changes: NodeChange<CauseFlowNode>[]) => {
-    setNodes((current) => applyNodeChanges(changes, current));
-  }, [setNodes]);
+  const onNodesChange = useCallback(
+    (changes: NodeChange<CauseFlowNode>[]) => {
+      setNodes((current) => applyNodeChanges(changes, current));
+    },
+    [setNodes],
+  );
 
-  const onEdgesChange = useCallback((changes: EdgeChange<Edge>[]) => {
-    const removedIds = new Set(changes.filter((change) => change.type === 'remove').map((change) => change.id));
-    if (selectedEdgeId && removedIds.has(selectedEdgeId)) setSelectedEdgeId(null);
-    setEdges((current) => applyEdgeChanges(changes, current));
-  }, [selectedEdgeId, setEdges]);
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange<Edge>[]) => {
+      const removedIds = new Set(changes.filter((change) => change.type === 'remove').map((change) => change.id));
+      if (selectedEdgeId && removedIds.has(selectedEdgeId)) setSelectedEdgeId(null);
+      setEdges((current) => applyEdgeChanges(changes, current));
+    },
+    [selectedEdgeId, setEdges],
+  );
 
-  const isValidConnection = useCallback((connection: Connection | Edge) => {
-    if (!connection.source || !connection.target) return false;
-    if (connection.source === DAMAGE_ID || connection.source === connection.target) return false;
-    return true;
-  }, []);
-
-  const onConnect = useCallback((connection: Connection) => {
-    if (!isValidConnection(connection) || !connection.source || !connection.target) return;
-    setEdges((current) => addEdge(flowEdge(connection.source!, connection.target!, `edge-${makeId()}`), current));
-  }, [isValidConnection, setEdges]);
-
-  const onReconnect = useCallback((oldEdge: Edge, connection: Connection) => {
-    if (!isValidConnection(connection)) return;
-    setEdges((current) => reconnectEdge(oldEdge, connection, current));
-  }, [isValidConnection, setEdges]);
-
-  const removeSelectedEdge = () => {
-    if (!selectedEdgeId) return;
-    setEdges((current) => current.filter((edge) => edge.id !== selectedEdgeId));
+  const [source, pick] = useState<string | null>(null);
+  const [notice, say] = useState('');
+  const [editing, edit] = useState<string | null>(null);
+  const [draft, write] = useState('');
+  const modal = useRef<HTMLDialogElement>(null);
+  const flow = useRef<ReactFlowInstance<CauseFlowNode, Edge> | null>(null);
+  const snapshot = () => ({ nodes, edges, facts, ultimateLabel });
+  type Snapshot = ReturnType<typeof snapshot>;
+  const [past, back] = useState<Snapshot[]>([]);
+  const [future, ahead] = useState<Snapshot[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function remember() {
+    clearTimeout(timer.current);
+    back([...past.slice(-49), snapshot()]);
+    ahead([]);
+  }
+  function clear() {
+    pick(null);
+    say('');
     setSelectedEdgeId(null);
-  };
-
-  const arrangeGraph = () => {
-    const outgoing = new Map<string, string>();
-    edges.forEach((edge) => outgoing.set(edge.source, edge.target));
-    const depthOf = (id: string, seen = new Set<string>()): number => {
-      const target = outgoing.get(id);
-      if (!target || target === DAMAGE_ID || seen.has(target)) return 1;
-      return 1 + depthOf(target, new Set([...seen, id]));
-    };
-    const groups = new Map<number, string[]>();
-    facts.forEach((fact) => {
-      const depth = depthOf(fact.id);
-      groups.set(depth, [...(groups.get(depth) || []), fact.id]);
-    });
-    setNodes((current) => current.map((node) => {
-      if (node.id === DAMAGE_ID) return { ...node, position: { x: 960, y: Math.max(100, (Math.max(1, ...Array.from(groups.values(), (group) => group.length)) - 1) * 75) } };
-      const depth = depthOf(node.id);
-      const group = groups.get(depth) || [];
-      return { ...node, position: { x: 920 - depth * 310, y: 70 + Math.max(0, group.indexOf(node.id)) * 150 } };
-    }));
-  };
-
-  const editor = <section className="cause-flow-shell" aria-label="Éditeur interactif de l’arbre des causes">
-    <div className="cause-flow-heading">
-      <div><p className="eyebrow">Résultat de l’atelier</p><h3 id={isFullscreen ? "cause-fullscreen-title" : undefined}>Arbre des causes</h3></div>
-      <div className="cause-flow-actions">
-        <button type="button" className="tree-finish" aria-haspopup="dialog" disabled={exporting} onClick={onFinish}>
-          {exporting ? 'Préparation du rapport…' : 'Valider mon arbre des causes'}
-        </button>
-        {isFullscreen ? <>
-        <button type="button" onClick={arrangeGraph}>Ranger l’arbre</button>
-        <button type="button" className="danger" disabled={!selectedEdgeId} onClick={removeSelectedEdge}>Supprimer la liaison</button>
-        <button type="button" className="cause-fullscreen-toggle" autoFocus onClick={closeFullscreen}>Quitter le plein écran · Échap</button>
-        </> : <button type="button" ref={openerRef} className="cause-fullscreen-toggle" aria-haspopup="dialog" onClick={() => setIsFullscreen(true)}>Ouvrir l’arbre en plein écran ↗</button>}
+  }
+  function restore(redo = false) {
+    clearTimeout(timer.current);
+    const next = (redo ? future : past).at(-1);
+    if (!next) return;
+    back(redo ? [...past, snapshot()] : past.slice(0, -1));
+    ahead(redo ? future.slice(0, -1) : [...future, snapshot()]);
+    clear();
+    setNodes(next.nodes.map((n) => ({ ...n, selected: false, dragging: false })));
+    setEdges(next.edges.map((e) => ({ ...e, selected: false })));
+    setFacts(next.facts);
+    if (next.ultimateLabel !== ultimateLabel) onUltimate(next.ultimateLabel);
+  }
+  const [nature, setNature] = useState<CauseNature | ''>('');
+  const [excerpt, setExcerpt] = useState('');
+  const count = draft.trim().split(/\s+/).filter(Boolean).length;
+  const adding = editing === 'new';
+  const ultimate = editing === DAMAGE_ID;
+  const oldFact = facts.find(f=>f.id===editing);
+  const limit = Math.max(5, oldFact?.description.trim().split(/\s+/).length || 0);
+  const invalid = !count || (!ultimate && (!nature || count > limit));
+  function begin(id: string, sentence='') {
+    setExcerpt(sentence);
+    setNature(facts.find(f=>f.id===id)?.nature || '');
+    clearTimeout(timer.current);
+    clear();
+    write(sentence || (id === DAMAGE_ID ? ultimateLabel : facts.find((f) => f.id === id)?.description || ''));
+    edit(id);
+    modal.current?.showModal();
+  }
+  function connect(from: string, to: string, old?: Edge) {
+    clear();
+    if (from === to || from === DAMAGE_ID) return;
+    const other = edges.filter((e) => e.id !== old?.id);
+    if (other.some((e) => e.source === from && e.target === to)) return say('Ces deux faits sont déjà reliés.');
+    const reached = new Set([to]);
+    for (const id of reached) for (const e of other) if (e.source === id) reached.add(e.target);
+    if (reached.has(from)) return say('Cette liaison créerait une boucle. Choisissez une autre cause.');
+    remember();
+    setEdges([...other, flowEdge(from, to, old?.id ?? 'edge-' + makeId())]);
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function remove() {
+    if (!selectedEdgeId) return;
+    remember();
+    setEdges(edges.filter((e) => e.id !== selectedEdgeId));
+    clear();
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        document.querySelector('dialog:modal') ||
+        (e.target instanceof HTMLElement && e.target.closest('input,textarea,[contenteditable]'))
+      )
+        return;
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {
+        e.preventDefault();
+        restore(k === 'y' || e.shiftKey);
+      } else if (k === 'delete' || k === 'backspace') remove();
+      else if (k === 'escape') clear();
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  function arrangeGraph() {
+    remember();
+    clear();
+    const depth = new Map([[DAMAGE_ID, 0]]);
+    function level(id: string, seen = new Set<string>()): number {
+      if (seen.has(id)) return 0;
+      const d = depth.get(id);
+      if (d !== undefined) return d;
+      const targets = edges.filter((e) => e.source === id);
+      const result = 1 + Math.max(0, ...targets.map((e) => level(e.target, new Set([...seen, id]))));
+      depth.set(id, result);
+      return result;
+    }
+    nodes.forEach((n) => level(n.id));
+    const centers = new Map<string, number>();
+    const positions = new Map<string, { x: number; y: number }>();
+    function score(n: CauseFlowNode) {
+      const ys = edges.filter((e) => e.source === n.id).map((e) => centers.get(e.target) ?? 0);
+      return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : Infinity;
+    }
+    for (let i = 0; i <= Math.max(...depth.values()); i++) {
+      const group = nodes.filter((n) => depth.get(n.id) === i).sort((a, b) => score(a) - score(b));
+      const height = (n: CauseFlowNode) => (n.measured?.height ?? 110) + 44;
+      let y = -group.reduce((sum, n) => sum + height(n), 0) / 2;
+      for (const n of group) {
+        positions.set(n.id, { x: 960 - 365 * i, y: y + 22 });
+        centers.set(n.id, y + height(n) / 2);
+        y += height(n);
+      }
+    }
+    setNodes(nodes.map((n) => ({ ...n, position: positions.get(n.id)! })));
+    requestAnimationFrame(() => flow.current?.fitView({ padding: 0.12, maxZoom: 1, duration: 280 }));
+  }
+  const editor = (
+    <section className="cause-flow-shell tree-work" aria-label="Éditeur interactif de l’arbre des causes">
+      <div className="cause-flow-heading">
+        <h3 id={isFullscreen ? 'cause-fullscreen-title' : undefined}>Arbre des causes</h3>
+        <div className="cause-flow-actions">
+          {selectedEdgeId && <button type="button" className="remove-link" onClick={remove}>Supprimer la liaison</button>}
+          <button className="new-fact" onClick={()=>begin('new')}>+ Ajouter un fait</button>
+          <button disabled={!past.length} onClick={() => restore()}>
+            ↶ Annuler
+          </button>
+          <button disabled={!future.length} onClick={() => restore(true)}>
+            ↷ Rétablir
+          </button>
+          <button onClick={arrangeGraph}>Ranger l’arbre</button>
+          {isFullscreen ? (
+            <button autoFocus onClick={closeFullscreen}>
+              Quitter le plein écran
+            </button>
+          ) : (
+            <button ref={openerRef} onClick={() => setIsFullscreen(true)}>
+              Plein écran ↗
+            </button>
+          )}
+          <button className="tree-finish" disabled={exporting} onClick={onFinish}>
+            {exporting ? 'Préparation…' : 'Valider mon arbre'}
+          </button>
+        </div>
       </div>
-    </div>
-    {isFullscreen ? <div className="cause-flow-legend">
-      <span><i className="handle-demo source" />Départ de la liaison</span>
-      <span><i className="handle-demo target" />Arrivée de la liaison</span>
-      <span>Cliquez une ligne puis déplacez son extrémité pour la reconnecter.</span>
-    </div>
-    : <p className="cause-flow-preview-note">Aperçu de l’arbre. Ouvrez le plein écran pour déplacer les faits, zoomer et relier les causes sans faire défiler la page.</p>}
-    <div className={`cause-flow-canvas${isFullscreen ? '' : ' cause-flow-preview'}`} data-testid="cause-flow-canvas" inert={!isFullscreen}>
-      {!facts.length && <div className="cause-flow-empty">Ajoutez des faits à l’étape précédente. Le fait ultime restera placé à droite.</div>}
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={causeNodeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onReconnect={onReconnect}
-        isValidConnection={isValidConnection}
-        onEdgeClick={(_, edge) => setSelectedEdgeId(edge.id)}
-        onPaneClick={() => setSelectedEdgeId(null)}
-        edgesReconnectable={isFullscreen}
-        nodesDraggable={isFullscreen}
-        nodesConnectable={isFullscreen}
-        elementsSelectable={isFullscreen}
-        nodesFocusable={isFullscreen}
-        edgesFocusable={isFullscreen}
-        panOnDrag={isFullscreen}
-        zoomOnScroll={isFullscreen}
-        zoomOnPinch={isFullscreen}
-        zoomOnDoubleClick={isFullscreen}
-        preventScrolling={isFullscreen}
-        deleteKeyCode={isFullscreen ? ['Backspace', 'Delete'] : null}
-        connectionRadius={28}
-        fitView
-        fitViewOptions={{ padding: 0.22, maxZoom: 1 }}
-        minZoom={0.28}
-        maxZoom={1.65}
-        defaultEdgeOptions={{ type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } }}
-        connectionLineStyle={{ stroke: '#176f52', strokeWidth: 2 }}
-      >
-        <Background color="#cbd6d0" gap={24} size={1} />
-        {isFullscreen && <Controls position="bottom-left" showInteractive={false} />}
-      </ReactFlow>
-    </div>
-    <div className="cause-flow-status"><strong>Fait ultime à droite :</strong> {ultimateLabel.trim() || 'à renseigner à l’étape 7'}<span>Les positions et les liaisons sont enregistrées automatiquement.</span></div>
-  </section>;
+      <div className="tree-tip" role="status">
+        {selectedEdgeId ? (
+          'Liaison sélectionnée. Faites glisser une extrémité pour la déplacer.'
+        ) : source ? (
+          <>
+            <strong>Choisissez maintenant la conséquence.</strong>
+            <button onClick={clear}>Annuler la liaison</button>
+          </>
+        ) : (
+          notice || 'Cliquez sur une cause puis sur sa conséquence. Double-cliquez sur un fait pour le modifier.'
+        )}
+      </div>
+      {suggestions.length>0 && <div className="tree-suggestions">
+        <strong>À vérifier</strong>
+        {suggestions.map(text=><button key={text} title={text} onClick={()=>begin('new',text)}>+ {text}</button>)}
+      </div>}
+      <div className="cause-flow-canvas" data-testid="cause-flow-canvas">
 
-  return <>
-    {isFullscreen ? <div className="cause-flow-placeholder" /> : editor}
-    <dialog ref={dialogRef} className="cause-flow-dialog" aria-labelledby="cause-fullscreen-title"
-      onCancel={(event) => { event.preventDefault(); closeFullscreen(); }}>
-      {isFullscreen && isDialogReady && editor}
-    </dialog>
-  </>;
+        <ReactFlow<CauseFlowNode, Edge>
+          onInit={(instance) => {
+            flow.current = instance;
+          }}
+          nodes={nodes.map((n) => ({
+            ...n,
+            className: n.id === source ? 'tree-origin' : '',
+            data: { ...n.data, change: () => begin(n.id) },
+          }))}
+          edges={edges}
+          nodeTypes={causeNodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onNodeDragStart={() => {
+            clear();
+            remember();
+          }}
+          onNodeClick={(event, n) => {
+            if (event.detail > 1) return;
+            clear();
+            if (source && source !== n.id) {
+              timer.current = setTimeout(() => connect(source, n.id), 260);
+            } else if (!source && n.id !== DAMAGE_ID) pick(n.id);
+            else if (n.id === DAMAGE_ID)
+              say('Le fait ultime termine une branche. Sélectionnez d’abord une cause.');
+          }}
+          onNodeDoubleClick={(_, n) => {
+            clearTimeout(timer.current);
+            begin(n.id);
+          }}
+          onConnect={(c) => connect(c.source, c.target)}
+          onReconnect={(old, c) => connect(c.source, c.target, old)}
+          onEdgeClick={(_, e) => {
+            clear();
+            setSelectedEdgeId(e.id);
+          }}
+          onPaneClick={clear}
+          zoomOnScroll={isFullscreen}
+          zoomOnDoubleClick={false}
+          preventScrolling={isFullscreen}
+          deleteKeyCode={null}
+          connectionRadius={28}
+          fitView
+          fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
+          minZoom={0.05}
+          maxZoom={2}
+        >
+          <Background color="#bdcadb" gap={22} size={1.2} />
+          <Controls position="bottom-left" showInteractive={false} />
+        </ReactFlow>
+      </div>
+    </section>
+  );
+  return (
+    <>
+      {isFullscreen ? <div className="cause-flow-placeholder" /> : editor}
+      <dialog className="tree-modify" ref={modal} aria-label={adding?"Ajouter un fait":"Modifier le fait"} onClose={() => edit(null)}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!editing || invalid) return;
+            remember();
+            const description = draft.trim();
+            if (ultimate) onUltimate(description);
+            else if (nature) {
+              if (adding) {
+                const fact = {...blankFact(),description,nature,excerpt};
+                setFacts([...facts,fact]);
+                const y = Math.max(0,...nodes.map(n=>n.position.y+(n.measured?.height||110)))+45;
+                const x = Math.min(...nodes.map(n=>n.position.x),610);
+                setNodes([...nodes,{id:fact.id,type:'causeFact',position:{x,y},data:{label:description,nature},deletable:false}]);
+                requestAnimationFrame(()=>requestAnimationFrame(()=>flow.current?.fitView({padding:.12,maxZoom:1,duration:220})));
+              } else setFacts(facts.map(f=>f.id===editing?{...f,description,nature}:f));
+            }
+            modal.current?.close();
+          }}
+        >
+          <h3>{adding?'Ajouter un fait':ultimate?'Modifier le fait ultime':'Modifier le fait'}</h3>
+          {excerpt && <p>Extrait à vérifier « {excerpt} »</p>}
+          <label>Nom du fait
+            <textarea value={draft} onChange={(event) => write(event.target.value)} rows={2} placeholder="Ex. Le sol est mouillé" />
+          </label>
+          {!ultimate && <>
+            <small aria-live="polite" className={count>limit?'over':''}>{count} / {limit} mots</small>
+            <label>Nature du fait
+              <select value={nature} onChange={e=>setNature(e.target.value as CauseNature)}>
+                <option value="">Choisir une nature</option>
+                <option>Humaine</option><option>Organisationnelle</option><option>Technique</option>
+              </select>
+            </label>
+          </>}
+          {oldFact && <button type="button" className="remove-fact" onClick={()=>{
+            remember();
+            setFacts(facts.filter(f=>f.id!==editing).map(f=>f.parentId===editing?{...f,parentId:DAMAGE_ID}:f));
+            modal.current?.close();
+          }}>Retirer</button>}
+          <button type="button" onClick={() => modal.current?.close()}>Annuler</button>
+          <button disabled={invalid}>{adding?'Ajouter':'Enregistrer'}</button>
+        </form>
+      </dialog>
+      <dialog
+        ref={dialogRef}
+        className="cause-flow-dialog"
+        aria-labelledby="cause-fullscreen-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeFullscreen();
+        }}
+      >
+        {isFullscreen && isDialogReady && editor}
+      </dialog>
+    </>
+  );
 }

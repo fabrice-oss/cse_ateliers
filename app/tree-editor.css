@@ -1,0 +1,325 @@
+.tree-work .cause-flow-heading {
+  padding: 14px 18px;
+  align-items: center;
+  gap: 10px;
+}
+.tree-work .cause-flow-heading h3 {
+  font: 650 22px/1.2 system-ui;
+  letter-spacing: -0.04em;
+}
+.tree-work .cause-flow-actions button,
+.tree-modify button,
+.tree-tip button {
+  border: 1px solid #dde3ed;
+  background: white;
+  color: #21324b;
+  border-radius: 20px;
+  font: 600 13px system-ui;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.tree-work .cause-flow-actions .tree-finish,
+.tree-modify button:last-child {
+  color: white;
+  background: #0766cd;
+  margin-left: 4px;
+}
+.tree-tip {
+  padding: 5px 18px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #405577;
+  background: #edf5ff;
+}
+.tree-tip button {
+  padding: 6px 12px;
+}
+.tree-work .cause-flow-canvas .react-flow {
+  background: #f8faff;
+}
+.tree-work .cause-flow-node {
+  padding-right: 38px;
+  overflow-wrap: anywhere;
+  border-radius: 14px;
+}
+.tree-work .cause-flow-node strong {
+  font-size: 15px;
+}
+.tree-work .cause-flow-node small {
+  font-size: 10px;
+}
+.tree-work .tree-origin .cause-flow-node {
+  outline: 3px solid #0766cd;
+  outline-offset: 4px;
+}
+.tree-edit {
+  position: absolute;
+  right: 9px;
+  top: 7px;
+  border: none;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  background: #ffffffbf;
+  color: #20364c;
+  cursor: pointer;
+  font-size: 21px;
+}
+.tree-modify {
+  margin: auto;
+  border: none;
+  border-radius: 20px;
+  padding: 24px;
+  width: min(460px, 94vw);
+  text-align: right;
+}
+.tree-modify::backdrop {
+  background: #0d1b3366;
+}
+.tree-modify label {
+  display: block;
+  text-align: left;
+  font: 600 20px system-ui;
+}
+.tree-modify textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 16px 0;
+  border: 1px solid #b1bed1;
+  border-radius: 10px;
+  font: 16px/1.5 system-ui;
+}
+@media (max-width: 720px) {
+  .tree-work .cause-flow-heading {
+    align-items: start;
+  }
+  .tree-work .cause-flow-actions button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .tree-tip {
+    font-size: 12px;
+  }
+}
+.tree-work .react-flow__edge:not(.selected) .react-flow__edgeupdater {
+  fill: transparent;
+  stroke: transparent;
+}
+.tree-work .cause-flow-node.ultimate {
+  cursor: grab;
+}
+main.investigation-page {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.investigation-page .investigation-top,
+.investigation-page .investigation-steps {
+  background: white;
+  color: #1d1d1f;
+  border-color: #ececf0;
+}
+.investigation-page .investigation-top :is(h1, a, span, button) {
+  color: #1d1d1f;
+  background: transparent;
+  letter-spacing: -0.02em;
+  border-color: #dedee3;
+}
+.investigation-page .investigation-steps button {
+  border-radius: 14px;
+  color: #515158;
+  background: white;
+  box-shadow: none;
+}
+.investigation-page .investigation-steps button[aria-current] {
+  color: #0066cc;
+  background: #eef6ff;
+  box-shadow: none;
+}
+.investigation-page :is(.investigation-panel, .tree-work) {
+  background: white;
+  border-radius: 22px;
+  border: 1px solid #e8e8ed;
+  box-shadow: 0 6px 25px #14203206;
+}
+.investigation-page .investigation-panel h3 {
+  font: 600 clamp(23px, 2.3vw, 32px)/1.2 system-ui;
+  letter-spacing: -0.04em;
+}
+.investigation-page :is(input, textarea, select) {
+  border-radius: 12px;
+  border-color: #dadbe1;
+  background: #fbfbfd;
+  font: 400 15px/1.45 system-ui;
+}
+.investigation-page :is(input, textarea, select):focus {
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px #0071e31a;
+}
+.investigation-page label {
+  font: 550 14px system-ui;
+  letter-spacing: 0;
+}
+.investigation-page
+  :is(
+    .panel-heading button,
+    .investigation-stage-actions .button,
+    .enquete-controls button,
+    .new-fact
+  ) {
+  background: #0071e3;
+  color: white;
+  border-radius: 25px;
+  border: none;
+}
+.investigation-page .witness-card {
+  background: #f6f7fa;
+  border-radius: 16px;
+  border: 0;
+}
+.tree-work .tree-tip {
+  background: white;
+  color: #64646a;
+  font-size: 13px;
+  border-bottom: 1px solid #efeff3;
+}
+.tree-work .cause-flow-node,
+.tree-work .cause-flow-node.ultimate {
+  background: white;
+  color: #1d1d1f;
+  box-shadow: 0 5px 16px #152f5010;
+  border: 1px solid #ccd5df;
+  text-align: left;
+  padding: 20px 40px 20px 20px;
+}
+.tree-work .cause-flow-node.ultimate {
+  background: #eaf4ff;
+  border-color: #82b8ef;
+}
+.tree-work .cause-flow-node small,
+.tree-work .cause-flow-node.ultimate small {
+  color: #0066cc;
+}
+.tree-work .cause-flow-node.ultimate strong {
+  font: 600 16px/1.4 system-ui;
+}
+.tree-work .cause-flow-node .cause-flow-handle {
+  background: #0071e3 !important;
+  box-shadow: 0 0 0 1px #0071e3 !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+.tree-work .cause-flow-node .cause-flow-handle.target {
+  left: -7px !important;
+}
+.tree-work .cause-flow-canvas .react-flow {
+  background: #fafafc;
+}
+.tree-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: auto;
+  padding: 10px 18px;
+  white-space: nowrap;
+  font: 500 13px system-ui;
+}
+.tree-suggestions button,
+.fact-excerpts summary {
+  border: 0;
+  background: #f3f6fa;
+  color: #075dae;
+  border-radius: 20px;
+  cursor: pointer;
+  padding: 9px 14px;
+}
+.tree-suggestions button {
+  flex: none;
+  max-width: min(360px, 72vw);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fact-excerpts {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.fact-excerpts ul {
+  padding: 10px 25px;
+  overflow-wrap: anywhere;
+}
+.tree-modify :is(h3, p) {
+  text-align: left;
+  margin: 0 0 18px;
+  overflow-wrap: anywhere;
+}
+.tree-modify p {
+  max-height: 20vh;
+  overflow: auto;
+  color: #62626a;
+}
+.tree-modify small {
+  display: block;
+  margin: -10px 0 12px;
+}
+.tree-modify .over,
+.tree-modify .remove-fact {
+  color: #b32432;
+}
+.tree-modify select {
+  margin: 8px 0 24px;
+}
+.tree-modify button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tree-modify button {
+  margin: 4px;
+}
+.tree-work .cause-flow-actions .tree-finish {
+  background: #1d1d1f;
+}
+@media (max-width: 700px) {
+  .investigation-page .investigation-steps button {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .tree-work .cause-flow-actions {
+    gap: 5px;
+  }
+  .tree-work .cause-flow-heading h3 {
+    font-size: 18px;
+  }
+}
+
+.tree-work .cause-flow-actions .remove-link {
+  background: #cb2331;
+  border-color: #cb2331;
+  color: white;
+}
+.tree-work .cause-flow-actions .remove-link:hover {
+  background: #af1422;
+}
+dialog.tree-modify {
+  padding: 16px 20px;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+dialog.tree-modify :is(h3,p) { margin-bottom: 9px; }
+dialog.tree-modify label { font: 550 14px/1.3 system-ui; gap: 0; }
+dialog.tree-modify :is(textarea,select) {
+  display: block;
+  margin: 4px 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  line-height: 1.3;
+}
+dialog.tree-modify small { margin: 0 0 3px; }
+dialog.tree-modify select { margin-bottom: 10px; }
+dialog.tree-modify button { margin: 2px; }
+
+dialog.tree-modify form { display: block; gap: 0; }
+dialog.tree-modify form label { margin: 0; }

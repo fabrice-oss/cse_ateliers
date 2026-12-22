@@ -98,5 +98,5 @@ export const steps: [string, string, string][] = [
   ['05', 'Milieu', 'Où — Mi'],
   ['06', 'Conséquences', 'Gravité et lésions'],
   ['07', 'Faits', 'Récit et témoins'],
-  ['08', 'Relier', 'Arbre des causes'],
+  ['08', 'Arbre de causes', 'Arbre des causes'],
 ];
