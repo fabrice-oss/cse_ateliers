@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '../../lib/portal/auth';
 import { read } from '../../lib/portal/store';
 
-const studio = 'https://tatwin-studio-animations.fabrice-avrila.chatgpt.site/';
+const studio = 'https://tatwin-studio-animations.fabrice-avrila.chatgpt.site/bd.html';
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get('tatwin-docs')?.value;

@@ -98,7 +98,7 @@ export default async function Home() {
         >
           <h1>TATWIN Studio</h1>
           <p>Créez et montez vos propres animations pédagogiques CSE-SSCT.</p>
-          <span>Ouvrir le studio <b aria-hidden="true">↗</b></span>
+          <span>Ouvrir la BD animée <b aria-hidden="true">↗</b></span>
           <div className="objet studioIcon" aria-hidden="true">
             <svg viewBox="0 0 160 126" fill="none">
               <defs>

@@ -566,8 +566,7 @@ export default function Portal({
               const code = new FormData(e.currentTarget).get('code');
               void run(async () => {
                 await request(api, { op: 'login', code, id: slug, admin });
-                if (admin) window.location.reload();
-                else window.location.replace('/');
+                window.location.replace('/');
               });
             }}
           >
