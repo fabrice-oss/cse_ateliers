@@ -90,15 +90,13 @@ export default async function Home() {
         </Link>
       )}
       {user === 'admin' && (
-        <a
+        <Link
           href="/studio"
           className="panneau studioCard"
-          target="_blank"
-          rel="noopener noreferrer"
         >
           <h1>TATWIN Studio</h1>
           <p>Créez et montez vos propres animations pédagogiques CSE-SSCT.</p>
-          <span>Ouvrir la BD animée <b aria-hidden="true">↗</b></span>
+          <span>Ouvrir le studio</span>
           <div className="objet studioIcon" aria-hidden="true">
             <svg viewBox="0 0 160 126" fill="none">
               <defs>
@@ -118,7 +116,7 @@ export default async function Home() {
               <path d="M70 68q0-5 5-2l23 14q5 3 0 6L75 100q-5 3-5-2Z" fill="white" />
             </svg>
           </div>
-        </a>
+        </Link>
       )}
     </main>
   );

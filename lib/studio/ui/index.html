@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TATWIN Studio — Montage pédagogique</title>
+    <meta
+      name="description"
+      content="Composez vos animations pédagogiques CSE-SSCT."
+    />
+    <link rel="stylesheet" href="/studio/studio.css" />
+    <link rel="stylesheet" href="/studio/guide.css" />
+    <script src="/studio/guide.js"></script>
+    <link rel="stylesheet" href="/studio/light.css" />
+    <script defer src="/studio/nav.js"></script>
+  </head>
+  <body>
+    <nav class="mast">
+      <a href="/"
+        ><img width="35" height="35" alt="" src="/tatwin.png" />Les outils
+        CSE</a
+      ><a href="/studio">Mes films</a><a href="/">Accueil</a
+      ><button id="leave">Déconnexion</button>
+    </nav>
+    <header class="top">
+      <div class="head-project">
+        <span class="head-label">PROJET</span
+        ><input
+          id="projectName"
+          aria-label="Nom du projet"
+          value="Le presque-accident"
+        /><span id="saveStatus" class="save-status">Connexion au studio…</span>
+      </div>
+      <div class="head-actions">
+        <span id="connectionState" class="connection-state">○ Connexion</span
+        ><button id="restoreLocal" class="ghost" hidden>Brouillon local</button
+        ><button id="newProject" class="ghost">Nouveau</button
+        ><button id="importBtn" class="ghost">Importer</button
+        ><button id="jsonBtn" class="ghost">Projet JSON</button
+        ><button id="exportBtn" class="primary">
+          <span>⏺</span> Exporter la vidéo</button
+        ><input
+          type="file"
+          id="importFile"
+          accept=".json,application/json"
+          hidden
+        />
+      </div>
+    </header>
+    <main class="workspace">
+      <aside class="library panel">
+        <div class="panel-heading">
+          <h2>Bibliothèque</h2>
+          <span id="assetCount" class="muted">Actifs</span>
+        </div>
+        <div class="tabs" id="assetTabs" role="tablist">
+          <button data-tab="all" class="selected">Tout</button
+          ><button data-tab="background">Décors</button
+          ><button data-tab="character">Personnages</button
+          ><button data-tab="dialogue">Dialogues</button>
+        </div>
+        <div class="assets" id="assets"></div>
+        <div class="library-foot">
+          <span class="live-dot"></span> Ressources TATWIN originales<br /><small
+            >Cliquer pour appliquer à la scène.</small
+          >
+        </div>
+      </aside>
+      <section class="editor">
+        <div class="panel preview">
+          <div class="preview-head">
+            <div>
+              <h1 id="previewTitle">Le presque-accident</h1>
+              <p id="previewScene">Séquence 1 · Découverte</p>
+            </div>
+            <div class="canvas-tools">
+              <button
+                type="button"
+                id="chatHelp"
+                class="chat-help"
+                aria-haspopup="dialog"
+                aria-controls="chatGuide"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path
+                    d="M6 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 4zM7 8h10M7 13h6"
+                  /></svg
+                >Aide ChatGPT</button
+              ><span class="format">16:9 · 720p</span
+              ><button
+                id="fullscreen"
+                class="square"
+                aria-label="Plein écran"
+                title="Plein écran"
+              >
+                ⛶
+              </button>
+            </div>
+          </div>
+          <div class="stage-wrap" id="stageWrap">
+            <canvas
+              id="stage"
+              width="1280"
+              height="720"
+              aria-label="Prévisualisation de la scène"
+            ></canvas>
+            <div id="loading" class="loading">Chargement des ressources…</div>
+          </div>
+          <div class="transport">
+            <button
+              id="toStart"
+              class="square"
+              title="Début"
+              aria-label="Début"
+            >
+              |◀</button
+            ><button
+              id="playBtn"
+              class="play"
+              title="Lecture"
+              aria-label="Lecture"
+            >
+              ▶</button
+            ><button id="toEnd" class="square" title="Fin" aria-label="Fin">
+              ▶|
+            </button>
+            <div class="timecode">
+              <span id="currentTime">00:00.0</span><span class="muted"> / </span
+              ><span id="totalTime">00:45.0</span>
+            </div>
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="45"
+              step=".04"
+              value="0"
+              aria-label="Position dans le film"
+            /><button id="loopBtn" class="ghost small" aria-pressed="false">
+              ↻ Boucle</button
+            ><select id="speed" title="Vitesse de prévisualisation">
+              <option value=".5">0,5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1,5×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel timeline">
+          <div class="timeline-head">
+            <div>
+              <h2>Montage</h2>
+              <span id="sceneCount" class="muted">5 scènes</span>
+            </div>
+            <button class="primary small" id="addScene">+ Scène</button>
+          </div>
+          <div class="timeline-scroll">
+            <div id="timelineArea" class="timeline-area">
+              <div class="track-label ruler-label">TEMPS</div>
+              <div class="ruler" id="ruler"></div>
+              <div class="track-label">Scènes</div>
+              <div class="track scene-track" id="sceneTrack"></div>
+              <div class="track-label">Décor</div>
+              <div class="track decor-track" id="decorTrack"></div>
+              <div class="track-label">Animation</div>
+              <div class="track animation-track" id="animationTrack"></div>
+              <div class="track-label">Texte</div>
+              <div class="track text-track" id="textTrack"></div>
+              <div id="playhead" class="playhead"></div>
+            </div>
+          </div>
+          <div id="sceneActions" class="scene-actions">
+            <button id="moveLeft" class="ghost small">← Déplacer</button
+            ><button id="moveRight" class="ghost small">Déplacer →</button
+            ><button id="duplicateBtn" class="ghost small">Dupliquer</button
+            ><button id="deleteBtn" class="danger small">Supprimer</button>
+          </div>
+        </div>
+      </section>
+      <aside class="inspector panel">
+        <div class="panel-heading">
+          <h2>Propriétés</h2>
+          <span class="muted" id="inspectorIndex">SCÈNE 01</span>
+        </div>
+        <div class="inspector-body">
+          <div class="field">
+            <label for="sceneName">Nom de la scène</label
+            ><input id="sceneName" maxlength="80" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sceneDuration">Durée (s)</label
+              ><input
+                id="sceneDuration"
+                type="number"
+                min=".5"
+                max="120"
+                step=".5"
+              />
+            </div>
+            <div class="field">
+              <label for="sceneType">Animation</label
+              ><select id="sceneType">
+                <option value="walk">Marche</option>
+                <option value="traffic">Circulation</option>
+                <option value="near">Presque-accident</option>
+                <option value="driver">Dialogue conductrice</option>
+                <option value="malik">Dialogue Malik</option>
+                <option value="question">Question finale</option>
+                <option value="still">Plan fixe</option>
+                <option value="story">Plan illustré animé</option>
+              </select>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <h3>Décor & personnages</h3>
+          <div class="field">
+            <label for="sceneBg">Arrière-plan</label
+            ><select id="sceneBg">
+              <option value="warehouse">Entrepôt · allée</option>
+              <option value="intersection">Entrepôt · croisement</option>
+              <option value="hm01">Bureau · planning</option>
+              <option value="hm02">Bureau · échange</option>
+              <option value="hm03">Bureau · tension</option>
+              <option value="hm04">Entrepôt · préparation</option>
+              <option value="hm05">Entrepôt · remarque</option>
+              <option value="hm06">Entrepôt · témoin</option>
+              <option value="hm07">Pause · arrivée</option>
+              <option value="hm08">Pause · confidence</option>
+              <option value="hm09">Pause · échange</option>
+            </select>
+          </div>
+          <label class="toggle"
+            ><span><span>Malik</span><small>Sprite animé</small></span
+            ><input id="showMalik" type="checkbox" /><i></i></label
+          ><label class="toggle"
+            ><span
+              ><span>Chariot élévateur</span
+              ><small>Conductrice incluse</small></span
+            ><input id="showFork" type="checkbox" /><i></i
+          ></label>
+          <div class="field">
+            <label for="direction">Sens de marche</label
+            ><select id="direction">
+              <option value="right">Gauche vers droite</option>
+              <option value="left">Droite vers gauche</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="label-line">
+              <label for="actorScale">Taille de Malik</label
+              ><output id="scaleDisplay">100%</output>
+            </div>
+            <input
+              id="actorScale"
+              type="range"
+              min=".65"
+              max="1.45"
+              step=".05"
+            />
+          </div>
+          <div class="divider"></div>
+          <h3>Texte à l'écran</h3>
+          <div class="field">
+            <label for="sceneText">Sous-titre ou consigne</label
+            ><textarea
+              id="sceneText"
+              rows="4"
+              placeholder="Écrivez votre dialogue ou votre question…"
+            ></textarea>
+          </div>
+          <div class="field">
+            <label for="textStyle">Affichage</label
+            ><select id="textStyle">
+              <option value="subtitle">Sous-titre</option>
+              <option value="center">Consigne centrée</option>
+              <option value="none">Masqué</option>
+            </select>
+          </div>
+        </div>
+        <div class="inspector-foot">
+          <button id="resetScene" class="ghost">
+            Réinitialiser l'animation
+          </button>
+        </div>
+      </aside>
+    </main>
+    <footer class="statusbar">
+      <span
+        ><span class="live-dot"></span> Studio privé ·
+        <span id="statusText">Prêt</span></span
+      ><span>Rendu Canvas · Export WebM sans générateur vidéo IA</span>
+    </footer>
+    <dialog id="templateDialog">
+      <div class="dialog-head">
+        <h2>Ajouter une scène</h2>
+        <button id="closeDialog" class="square" aria-label="Fermer">×</button>
+      </div>
+      <p>Choisissez une animation réutilisable.</p>
+      <div id="templates" class="templates"></div>
+    </dialog>
+    <div id="toast" role="status" class="toast"></div>
+    <div id="recordNotice" class="record-notice" hidden>
+      <span class="record-dot"></span
+      ><span id="recordLabel">Export en cours…</span
+      ><button id="cancelRecord" class="ghost small">Annuler</button>
+    </div>
+    <script src="/studio/studio.js"></script>
+  </body>
+</html>

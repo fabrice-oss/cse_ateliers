@@ -1,0 +1,278 @@
+:root {
+  color-scheme: light;
+  --bg: #f5f6f9;
+  --panel: white;
+  --panel2: #f1f5fa;
+  --border: #dce1e9;
+  --text: #191b22;
+  --muted: #5c6473;
+  --teal: #087c64;
+  --accent: #06c;
+  --orange: #904710;
+  --radius: 16px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+}
+body {
+  --muted: #5c6473;
+}
+.mast,
+.mast a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mast {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 3%;
+  font-size: 14px;
+  gap: 22px;
+}
+.mast a {
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+.mast a:first-child {
+  margin-right: auto;
+  font-weight: 650;
+  font-size: 16px;
+}
+.mast #leave {
+  border: none;
+  background: none;
+  color: #06c;
+  padding: 0;
+}
+header.top {
+  background: white;
+  height: auto;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 2.5%;
+  border-color: var(--border);
+}
+.top .head-project {
+  flex: 1;
+  min-width: 190px;
+}
+.top .head-actions {
+  flex-wrap: wrap;
+}
+.top .head-project input {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: #17181e;
+  max-width: 100%;
+  width: 100%;
+}
+button,
+button.ghost,
+.square,
+.top select,
+.bar button,
+.head-actions button {
+  background: #f2f4f8;
+  border: 1px solid transparent;
+  color: #242939;
+  border-radius: 10px;
+}
+button:hover,
+button.ghost:hover,
+.square:hover,
+.bar button:hover {
+  background: #e2eaf5;
+  color: #005ab8;
+}
+button.primary,
+.head-actions .primary,
+#play {
+  background: #076acf;
+  border-color: transparent;
+  color: white;
+  border-radius: 18px;
+}
+button.primary:hover,
+#play:hover {
+  background: #0054ac;
+  color: white;
+}
+input:not([type='range']),
+select,
+textarea,
+dialog,
+.chat-guide,
+.chat-guide textarea {
+  color: var(--text);
+  background: white;
+  border-color: #ccd4df;
+}
+input {
+  accent-color: #06c;
+}
+.chat-help,
+.chat-help:hover,
+.guide-choices button[aria-pressed='true'],
+.connected,
+.connection-state.connected,
+.tabs button.selected {
+  color: #005ab5;
+  background: #e7f2ff;
+  border-color: transparent;
+}
+.guide-choices {
+  background: #f5f6fa;
+}
+.chat-guide p,
+.chat-guide .guide-chat,
+.chat-guide .guide-back {
+  color: #455267;
+}
+#desk,
+.workspace {
+  gap: 14px;
+  padding: 14px;
+}
+.panel,
+#settings,
+.bar {
+  background: white;
+  color: var(--text);
+  border-color: var(--border);
+}
+#viewer {
+  background: #e9edf4;
+}
+#viewer:fullscreen {
+  background: #090d16;
+}
+#status.bad,
+#notice.bad,
+.danger {
+  color: #ba2828;
+}
+#film {
+  width: min(100%, max(460px, calc((100dvh - 465px) * 16 / 9)));
+}
+@media (max-width: 720px) {
+  .mast {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .mast a:first-child {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .top .head-actions {
+    width: 100%;
+    gap: 5px;
+  }
+  .top .head-actions button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .top #films {
+    max-width: 125px;
+  }
+  .mast img {
+    width: 28px;
+    height: 28px;
+  }
+}
+#rail span {
+  color: white;
+}
+.strip {
+  border-color: var(--border);
+}
+.form label,
+.field label,
+.field .label-line,
+.library-foot,
+.inspector-foot,
+.format,
+.guide-choices button,
+.chat-guide label {
+  color: #505b6b;
+}
+.field input:not([type='range']),
+.field select,
+.field textarea,
+.chat-guide textarea {
+  background: #f6f8fb;
+  color: #1a2633;
+}
+.asset {
+  background: #f5f7fb;
+  border-color: #e2e8ef;
+}
+.asset:hover {
+  border-color: #2987dc;
+}
+.stage-wrap:not(:fullscreen),
+.loading {
+  background: #e9edf4;
+}
+.timeline-area {
+  background: #f6f7fa;
+}
+.track-label,
+.ruler,
+.clip small {
+  color: #526173;
+  border-color: #e3e6ec;
+}
+.scene-track .clip,
+.decor-track .clip {
+  background: #dceafa;
+  color: #183650;
+}
+.scene-track .clip.active {
+  background: #0066cc;
+  color: white;
+}
+.scene-track .clip.active small {
+  color: white;
+}
+.animation-track .clip {
+  background: #e8e1fa;
+  color: #44376b;
+}
+.text-track .clip {
+  background: #feecd2;
+  color: #704722;
+}
+.text-track .clip.empty {
+  background: #e9ecf1;
+  color: #57636d;
+}
+.playhead,
+.playhead:before {
+  background: #eb4444;
+}
+button.danger {
+  background: #fff0ee;
+  border-color: #f7dbd9;
+  color: #ae2316;
+}
+.danger:hover {
+  background: #fcd4d0;
+}
+.statusbar {
+  background: #fff;
+}
+.record-notice,
+.toast,
+#alert {
+  color: #fff;
+}
+.toggle input:checked + i:after {
+  background: white;
+}
+.guide-feedback {
+  color: #175ea2;
+}
+.top .head-label {
+  color: #076acf;
+}
